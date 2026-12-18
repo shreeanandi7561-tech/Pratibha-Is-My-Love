@@ -217,7 +217,7 @@
       width: 120%;
       height: 120%;
       transform: translateY(-4%) scale(1.06) translateZ(0);
-      filter: blur(36px) brightness(0.26) saturate(1.04);
+      filter: blur(36px) brightness(0.22) saturate(1.04);
       will-change: transform, filter;
       pointer-events: none;
     }
@@ -247,7 +247,7 @@
       justify-content: center;
       transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
       transform-origin: center center;
-      filter: brightness(0.72) contrast(1.05);
+      filter: brightness(0.68) contrast(1.06);
       will-change: transform, filter;
       pointer-events: none;
     }
@@ -259,7 +259,7 @@
       height: 100%;
       object-fit: cover;
       object-position: center 42%;
-      transform: translateY(-4.5%) scale(1.12);
+      transform: translateY(-4.5%) scale(1.14);
       transform-origin: center center;
       display: block;
       opacity: 0;
@@ -278,7 +278,7 @@
         height: 100%;
         max-width: 100%;
         object-fit: contain;
-        transform: translateY(-3.5%) scale(1.09);
+        transform: translateY(-3.5%) scale(1.1);
         -webkit-mask-image: linear-gradient(
           to right,
           transparent 0%,
@@ -301,9 +301,9 @@
     }
 
     /* =========================================
-       2. DARKNESS SHADOW VEIL + BEAT-SYNCED WHITE TORCH FLICKER (z-index: 2)
-       Normal: photo gehre kale andhere ke peeche rehta hai.
-       Beat/Motion: andhera gayab hokar white torch light flicker me clarity aati hai.
+       2. DARKNESS VEIL + CRISP WHITE FLASH TORCH (z-index: 2)
+       Normal: Gehra kala andhera photo ko dhake rakhta hai.
+       Kick / Tabla / Jhankar: Andhera instant gayab + sharp white flash!
        ========================================= */
     .beat-darkness-veil {
       position: absolute;
@@ -312,12 +312,12 @@
       pointer-events: none;
       background:
         radial-gradient(
-          ellipse 78% 72% at var(--torch-x, 50%) var(--torch-y, 44%),
-          rgba(3, 4, 7, 0.86) 0%,
-          rgba(3, 4, 7, 0.94) 58%,
-          rgba(2, 3, 6, 0.99) 100%
+          ellipse 76% 70% at 50% 44%,
+          rgba(2, 3, 6, 0.88) 0%,
+          rgba(2, 3, 6, 0.95) 56%,
+          rgba(1, 2, 4, 0.995) 100%
         );
-      opacity: 0.88;
+      opacity: 0.9;
       will-change: opacity;
     }
 
@@ -328,11 +328,11 @@
       pointer-events: none;
       background:
         radial-gradient(
-          ellipse 66% 58% at var(--torch-x, 50%) var(--torch-y, 44%),
-          rgba(255, 255, 255, 0.82) 0%,
-          rgba(246, 249, 255, 0.42) 34%,
-          rgba(225, 236, 255, 0.12) 62%,
-          rgba(255, 255, 255, 0) 86%
+          ellipse 72% 64% at 50% 44%,
+          rgba(255, 255, 255, 0.95) 0%,
+          rgba(246, 250, 255, 0.52) 32%,
+          rgba(226, 238, 255, 0.16) 62%,
+          rgba(255, 255, 255, 0) 90%
         );
       mix-blend-mode: screen;
       opacity: 0;
@@ -770,7 +770,7 @@
 </head>
 <body>
   <main class="scene" id="scene" aria-label="Pratibha Is My Love — Unknown and Pratibha">
-    <!-- 1. Multi-Image Stage (Crossfading image1, image2, ... with Real-Time Beat-Sync Rig) -->
+    <!-- 1. Multi-Image Stage (Crossfading image1, image2, ... with True Beat-Sync Rig) -->
     <figure class="image-stage">
       <div class="backdrop-rig" id="backdropRig" aria-hidden="true">
         <img src="" alt="" class="image-backdrop" id="backdropA" decoding="async" />
@@ -798,7 +798,7 @@
       </div>
     </figure>
 
-    <!-- 2. Darkness Shadow Veil + White Torch-Light Flicker Reveal (Beat-Synced) -->
+    <!-- 2. Darkness Shadow Veil + White Torch-Light Flash (Synced to Kicks, Tabla & Jhankar) -->
     <div class="beat-darkness-veil" id="beatDarknessVeil" aria-hidden="true"></div>
     <div class="beat-torch-flash" id="beatTorchFlash" aria-hidden="true"></div>
 
@@ -994,14 +994,12 @@
 
     /* =========================================================
        PART 1B: MULTI-IMAGE GALLERY CONTROLLER (image1, image2, ...)
-       Har naye gaane ke sath agla photo smoothly crossfade hokar loop me aayega
        ========================================================= */
     const IMAGES_FOLDER = 'images';
     const IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|avif)$/i;
     const GITHUB_REPO = 'shreeanandi7561-tech/Pratibha-Is-My-Love';
     const GITHUB_BRANCH = 'main';
 
-    // Agar GitHub API ya images.json na mile to ye default image1, image2, image3 list use hogi
     const FALLBACK_IMAGE_FILES = [
       'image1.jpg',
       'image2.jpg',
@@ -1051,7 +1049,6 @@
         }
       };
 
-      // Layer 1: Vercel build-generated images/images.json
       try {
         const res = await fetch(`${IMAGES_FOLDER}/images.json`, { cache: 'no-store' });
         if (res.ok) {
@@ -1061,7 +1058,6 @@
         }
       } catch (_) {}
 
-      // Layer 2: Auto-scan public GitHub repo images/ folder (image1, image2, ...)
       if (!discovered.length && GITHUB_REPO) {
         try {
           const ghUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${IMAGES_FOLDER}?ref=${GITHUB_BRANCH}`;
@@ -1083,7 +1079,6 @@
         } catch (_) {}
       }
 
-      // Layer 3: Local dev server directory listing fallback
       if (!discovered.length) {
         try {
           const res = await fetch(`${IMAGES_FOLDER}/`, { cache: 'no-store' });
@@ -1104,7 +1099,6 @@
         } catch (_) {}
       }
 
-      // Layer 4: Fallback image1, image2, image3 list
       if (!discovered.length) {
         FALLBACK_IMAGE_FILES.forEach(addNormalized);
       }
@@ -1136,7 +1130,6 @@
       if (token !== imageSwitchToken) return;
 
       if (!ok) {
-        // Agar koi fallback image missing ho to safely agli available image try karega
         if (attemptCount + 1 < IMAGES.length) {
           showImageAtIndex(wrappedIdx + 1, attemptCount + 1);
         }
@@ -1162,7 +1155,6 @@
         activeSlot = nextSlot;
         currentImageIndex = wrappedIdx;
 
-        // Agle gaane ke liye next photo background me pehle se preload kar lo
         if (IMAGES.length > 1) {
           const upcoming = IMAGES[(wrappedIdx + 1) % IMAGES.length];
           const warm = new Image();
@@ -1181,7 +1173,7 @@
     }
 
     /* =========================================================
-       PART 2: 4-LAYER AUTO-SCANNING MUSIC PLAYER + FADE-IN/OUT + BEAT-SYNC
+       PART 2: 4-LAYER AUTO-SCANNING MUSIC PLAYER + FADE-IN/OUT + HIGH-RES ANALYSER
        ========================================================= */
     const MUSIC_FOLDER = 'music';
     const FALLBACK_AUDIO_FILES = [
@@ -1208,10 +1200,11 @@
     let tracksReady = false;
     let consecutiveErrors = 0;
 
-    // Web Audio Graph: MediaElementSource -> AnalyserNode (Beat-Sync & Torch Flicker) -> GainNode (Fade/Volume) -> Destination
+    // High-resolution Web Audio Graph for razor-sharp Kick / Tabla / Jhankar detection
     let audioCtx = null;
     let analyserNode = null;
     let freqData = null;
+    let prevFreqData = null;
     let gainNode = null;
     let webAudioAttached = false;
 
@@ -1261,7 +1254,6 @@
         }
       };
 
-      // Layer 1: Vercel build-generated music/tracks.json
       try {
         const res = await fetch(`${MUSIC_FOLDER}/tracks.json`, { cache: 'no-store' });
         if (res.ok) {
@@ -1271,7 +1263,6 @@
         }
       } catch (_) {}
 
-      // Layer 2: Auto-scan public GitHub repo music/ folder
       if (!discovered.length && GITHUB_REPO) {
         try {
           const ghUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${MUSIC_FOLDER}?ref=${GITHUB_BRANCH}`;
@@ -1293,7 +1284,6 @@
         } catch (_) {}
       }
 
-      // Layer 3: Local dev server directory listing fallback
       if (!discovered.length) {
         try {
           const res = await fetch(`${MUSIC_FOLDER}/`, { cache: 'no-store' });
@@ -1314,7 +1304,6 @@
         } catch (_) {}
       }
 
-      // Layer 4: Safety fallback
       if (!discovered.length) {
         FALLBACK_AUDIO_FILES.forEach(addNormalized);
       }
@@ -1348,10 +1337,15 @@
         audioCtx = new AudioCtx();
         const source = audioCtx.createMediaElementSource(audioEl);
 
+        // fftSize 1024 + low smoothing (0.12) = instant detection of kicks, tabla hits & jhankar
         analyserNode = audioCtx.createAnalyser();
-        analyserNode.fftSize = 256;
-        analyserNode.smoothingTimeConstant = 0.68;
+        analyserNode.fftSize = 1024;
+        analyserNode.smoothingTimeConstant = 0.12;
+        analyserNode.minDecibels = -85;
+        analyserNode.maxDecibels = -18;
+
         freqData = new Uint8Array(analyserNode.frequencyBinCount);
+        prevFreqData = new Uint8Array(analyserNode.frequencyBinCount);
 
         gainNode = audioCtx.createGain();
         gainNode.gain.value = 0;
@@ -1371,6 +1365,7 @@
         audioCtx = null;
         analyserNode = null;
         freqData = null;
+        prevFreqData = null;
         gainNode = null;
       }
       return Promise.resolve();
@@ -1441,7 +1436,6 @@
         : '<path d="M8 5v14l11-7z" />';
     }
 
-    // imageStep: 0 = initial load (image1), +1 = next image, -1 = previous image
     function loadTrack(index, autoPlay = false, fadeInMs = FADE_IN_NEW_TRACK_MS, imageStep = 0) {
       if (!TRACKS.length) return;
 
@@ -1451,6 +1445,8 @@
 
       audioEl.pause();
       audioEl.currentTime = 0;
+
+      if (prevFreqData) prevFreqData.fill(0);
 
       currentTrackIndex = (index + TRACKS.length) % TRACKS.length;
       const track = TRACKS[currentTrackIndex];
@@ -1491,6 +1487,10 @@
         await ensureWebAudioGraph(track.src);
         if (token !== playbackToken) return;
 
+        if (audioCtx && audioCtx.state === 'suspended') {
+          await audioCtx.resume().catch(() => {});
+        }
+
         syncOutputVolume();
         await audioEl.play();
         if (token !== playbackToken) return;
@@ -1519,11 +1519,15 @@
       const completed = await animateFadeTo(0, FADE_OUT_ACTION_MS, token);
       if (completed && token === playbackToken) {
         audioEl.pause();
+        if (prevFreqData) prevFreqData.fill(0);
       }
     }
 
     function togglePlay() {
       if (!TRACKS.length) return;
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
       if (isPlaying) {
         pausePlayback();
       } else {
@@ -1582,7 +1586,6 @@
 
           animateFadeTo(0, fadeMs, token).then((completed) => {
             if (completed && token === playbackToken && isPlaying) {
-              // Har gaane ke baad naya gaana + nayi image loop me switch hogi
               loadTrack(currentTrackIndex + 1, true, FADE_IN_NEW_TRACK_MS, 1);
             }
           });
@@ -1597,240 +1600,242 @@
     });
 
     /* =========================================================
-       PART 2B: BEAT-SYNCED MOTION + DARKNESS-TO-WHITE-TORCH FLICKER REVEAL
-       - Quiet/Paused: photo gehre dark shadow ke peeche rehta hai.
-       - Beat/Motion: darkness gayab hoti hai, white torchlight flick karti hai,
-         aur photo clear hokar motion me dikhti hai.
+       PART 2B: TRUE ZERO-FLOAT MULTI-BAND SPECTRAL FLUX BEAT-SYNC
+       - NO floating / NO sine wave swimming.
+       - Instant snap reaction on:
+           1. Kick / Bass drops (35 - 130 Hz)
+           2. Tabla / Dholak / Snare hits (130 - 650 Hz)
+           3. Jhankar / Hi-hat / Shimmer transients (2800 - 11500 Hz)
+       - Darkness veil snaps away & white flash light flickers right on the hit!
        ========================================================= */
-    (function initImageBeatAndTorchSync() {
+    (function initTrueBeatSync() {
       const rigEl = document.getElementById('imageBeatRig');
       const backdropRigEl = document.getElementById('backdropRig');
       const darknessVeilEl = document.getElementById('beatDarknessVeil');
       const torchFlashEl = document.getElementById('beatTorchFlash');
       if (!rigEl || !backdropRigEl || !darknessVeilEl || !torchFlashEl) return;
 
-      const REST_DARK_OPACITY = 0.88;
-      const REST_IMG_BRIGHTNESS = 0.72;
-      const REST_IMG_CONTRAST = 1.05;
+      const REST_DARK_OPACITY = 0.90;
+      const REST_IMG_BRIGHTNESS = 0.68;
+      const REST_IMG_CONTRAST = 1.06;
 
-      let avgBass = 0.14;
-      let avgHigh = 0.09;
-      let smoothBass = 0;
-      let smoothMid = 0;
-      let beatImpulse = 0;
-      let flickerImpulse = 0;
-      let driftPhase = 0;
+      // Adaptive spectral flux baselines (auto-calibrates to any slow/fast/loud song)
+      let kickFluxAvg = 0.018;
+      let tablaFluxAvg = 0.015;
+      let jhankarFluxAvg = 0.012;
 
-      // Smoothed visual states
-      let curScale = 1;
-      let curX = 0;
-      let curY = 0;
-      let curRot = 0;
-      let curBright = REST_IMG_BRIGHTNESS;
-      let curContrast = REST_IMG_CONTRAST;
-      let curDarkOpacity = REST_DARK_OPACITY;
-      let curFlashOpacity = 0;
-      let curTorchX = 50;
-      let curTorchY = 44;
-      let curBgScale = 1.06;
-      let curBgBright = 0.26;
-      let curBgSat = 1.04;
+      // Instant impulse states (snap UP immediately on hit, decay cleanly to 0)
+      let kickHit = 0;
+      let tablaHit = 0;
+      let jhankarHit = 0;
+
+      // Hit-only jhatka displacement (ZERO idle floating)
+      let jhatkaX = 0;
+      let jhatkaY = 0;
+      let jhatkaRot = 0;
+      let hitSign = 1;
+      let lastKickTime = 0;
+      let lastTablaTime = 0;
+      let lastJhankarTime = 0;
+
+      // Light & clarity envelope states
+      let darkReveal = 0;
+      let flashPower = 0;
       let isAtRest = true;
 
-      function updateBeatAndLight(now) {
-        const playingAudio =
+      function bandFlux(startBin, endBin) {
+        let flux = 0;
+        let energy = 0;
+        const count = Math.max(1, endBin - startBin + 1);
+        for (let i = startBin; i <= endBin; i++) {
+          const curr = freqData[i];
+          const prev = prevFreqData[i];
+          energy += curr;
+          if (curr > prev) {
+            flux += (curr - prev);
+          }
+        }
+        return {
+          flux: flux / (count * 255),
+          energy: energy / (count * 255)
+        };
+      }
+
+      function updateFrame(now) {
+        const active =
+          webAudioAttached &&
+          analyserNode &&
+          freqData &&
+          prevFreqData &&
+          audioCtx &&
+          audioCtx.state === 'running' &&
           isPlaying &&
           !audioEl.paused &&
           fadeFactor > 0.01 &&
           currentVolume > 0.005;
 
-        const hasAnalyser = playingAudio && webAudioAttached && analyserNode && freqData;
+        const weight = active ? Math.min(1, fadeFactor) : 0;
 
-        let targetScale = 1;
-        let targetX = 0;
-        let targetY = 0;
-        let targetRot = 0;
-        let targetBright = REST_IMG_BRIGHTNESS;
-        let targetContrast = REST_IMG_CONTRAST;
-        let targetDarkOpacity = REST_DARK_OPACITY;
-        let targetFlashOpacity = 0;
-        let targetTorchX = 50;
-        let targetTorchY = 44;
-        let targetBgScale = 1.06;
-        let targetBgBright = 0.26;
-        let targetBgSat = 1.04;
-
-        if (hasAnalyser) {
+        if (active) {
           analyserNode.getByteFrequencyData(freqData);
 
-          // 1. Bass & Kick energy (~40Hz - 280Hz)
-          let bassSum = 0;
-          const bassBins = 6;
-          for (let i = 0; i < bassBins; i++) {
-            bassSum += freqData[i];
+          const binHz = audioCtx.sampleRate / analyserNode.fftSize;
+          const maxBin = freqData.length - 1;
+
+          // Band 1: Kick & Deep Bass (35Hz - 130Hz)
+          const kStart = Math.max(1, Math.floor(35 / binHz));
+          const kEnd = Math.min(maxBin, Math.ceil(130 / binHz));
+
+          // Band 2: Tabla / Dholak / Snare Punch (130Hz - 650Hz)
+          const tStart = Math.min(maxBin, kEnd + 1);
+          const tEnd = Math.min(maxBin, Math.ceil(650 / binHz));
+
+          // Band 3: Jhankar / Ghungroo / Hi-Hat / Crisp Percussion (2800Hz - 11500Hz)
+          const jStart = Math.min(maxBin, Math.floor(2800 / binHz));
+          const jEnd = Math.min(maxBin, Math.ceil(11500 / binHz));
+
+          const kick = bandFlux(kStart, kEnd);
+          const tabla = bandFlux(tStart, tEnd);
+          const jhankar = bandFlux(jStart, jEnd);
+
+          // Copy current spectrum to prev for next frame's flux calculation
+          prevFreqData.set(freqData);
+
+          // Update adaptive averages
+          kickFluxAvg = kickFluxAvg * 0.94 + kick.flux * 0.06;
+          tablaFluxAvg = tablaFluxAvg * 0.94 + tabla.flux * 0.06;
+          jhankarFluxAvg = jhankarFluxAvg * 0.93 + jhankar.flux * 0.07;
+
+          // 1. KICK / BASS DROP HIT DETECTION
+          const kickThreshold = Math.max(0.014, kickFluxAvg * 1.48);
+          if (kick.flux > kickThreshold && kick.energy > 0.16 && (now - lastKickTime) > 105) {
+            const strength = Math.min(1, ((kick.flux - kickThreshold) / (kickThreshold + 0.018)) * 1.15 + 0.42);
+            kickHit = Math.max(kickHit, strength);
+            lastKickTime = now;
+
+            // Sharp punch jhatka right on the kick
+            hitSign = -hitSign;
+            jhatkaY = -9.5 * strength * weight;
+            jhatkaX = hitSign * (3.2 * strength) * weight;
+            jhatkaRot = hitSign * (0.75 * strength) * weight;
+
+            // Instant darkness wipe + strong white torch flash
+            darkReveal = Math.max(darkReveal, Math.min(1, 0.72 + strength * 0.28));
+            flashPower = Math.max(flashPower, Math.min(1, 0.55 + strength * 0.45));
           }
-          const bassRaw = bassSum / (bassBins * 255);
 
-          // 2. Mid-range melody & vocals (~300Hz - 2100Hz)
-          let midSum = 0;
-          const midStart = 6;
-          const midEnd = 24;
-          for (let i = midStart; i < midEnd; i++) {
-            midSum += freqData[i];
-          }
-          const midRaw = midSum / ((midEnd - midStart) * 255);
+          // 2. TABLA / DHOLAK / SNARE HIT DETECTION
+          const tablaThreshold = Math.max(0.011, tablaFluxAvg * 1.44);
+          if (tabla.flux > tablaThreshold && tabla.energy > 0.12 && (now - lastTablaTime) > 85) {
+            const strength = Math.min(1, ((tabla.flux - tablaThreshold) / (tablaThreshold + 0.015)) * 1.1 + 0.36);
+            tablaHit = Math.max(tablaHit, strength);
+            lastTablaTime = now;
 
-          // 3. Upper-mid & transient sparkle (~2200Hz - 7500Hz) for light flicker
-          let highSum = 0;
-          const highStart = 24;
-          const highEnd = 52;
-          for (let i = highStart; i < highEnd; i++) {
-            highSum += freqData[i];
-          }
-          const highRaw = highSum / ((highEnd - highStart) * 255);
+            // Crisp rhythmic micro-jhatka on tabla bol
+            hitSign = -hitSign;
+            jhatkaX = hitSign * (4.6 * strength) * weight;
+            jhatkaY = Math.min(jhatkaY, -5.0 * strength * weight);
+            jhatkaRot = hitSign * (0.55 * strength) * weight;
 
-          // Adaptive rolling thresholds (har slow/fast gaane par auto-sync)
-          avgBass = avgBass * 0.93 + bassRaw * 0.07;
-          avgHigh = avgHigh * 0.92 + highRaw * 0.08;
-
-          const bassDelta = Math.max(0, bassRaw - avgBass * 1.05);
-          const highDelta = Math.max(0, highRaw - avgHigh * 1.08);
-
-          if (bassDelta > 0.02) {
-            beatImpulse = Math.max(beatImpulse, Math.min(1, bassDelta * 4.4));
-          }
-          if (highDelta > 0.018) {
-            flickerImpulse = Math.max(flickerImpulse, Math.min(1, highDelta * 4.6));
+            // Instant clarity flash on tabla strike
+            darkReveal = Math.max(darkReveal, Math.min(1, 0.58 + strength * 0.36));
+            flashPower = Math.max(flashPower, Math.min(1, 0.36 + strength * 0.44));
           }
 
-          beatImpulse *= 0.84;
-          flickerImpulse *= 0.78;
-          smoothBass += (bassRaw - smoothBass) * 0.26;
-          smoothMid += (midRaw - smoothMid) * 0.16;
+          // 3. JHANKAR / CRISP HIGH-FREQUENCY TRANSIENT DETECTION
+          const jhankarThreshold = Math.max(0.008, jhankarFluxAvg * 1.5);
+          if (jhankar.flux > jhankarThreshold && jhankar.energy > 0.05 && (now - lastJhankarTime) > 60) {
+            const strength = Math.min(1, ((jhankar.flux - jhankarThreshold) / (jhankarThreshold + 0.012)) * 1.15 + 0.32);
+            jhankarHit = Math.max(jhankarHit, strength);
+            lastJhankarTime = now;
 
-          const weight = Math.min(1, fadeFactor);
-          driftPhase += 0.01 + smoothMid * 0.036;
+            // Rapid crisp jhankar shimmer jitter + white light flicker
+            jhatkaX += (Math.random() - 0.5) * 3.8 * strength * weight;
+            jhatkaY += (Math.random() - 0.5) * 3.2 * strength * weight;
+            darkReveal = Math.max(darkReveal, Math.min(1, 0.50 + strength * 0.42));
+            flashPower = Math.max(flashPower, Math.min(1, 0.48 + strength * 0.52));
+          }
 
-          // Organic torch flicker modulation on active beats
-          const microFlicker =
-            0.78 +
-            0.22 * Math.sin(now * 0.042) * Math.cos(now * 0.027);
-
-          // Combined torch reveal power (0 = dark shadow, 1 = full torchlit clarity)
-          const rawReveal =
-            smoothBass * 0.34 +
-            smoothMid * 0.18 +
-            beatImpulse * 0.86 * microFlicker +
-            flickerImpulse * 0.34;
-          const reveal = Math.max(0, Math.min(1, rawReveal)) * weight;
-
-          // Flash beam intensity (white shadow flicker on beats)
-          const flashPeak =
-            Math.max(0, Math.min(1, beatImpulse * 0.9 + flickerImpulse * 0.45)) *
-            microFlicker *
-            weight;
-
-          // Beat-synced portrait motion
-          targetScale = 1 + (smoothBass * 0.026 + beatImpulse * 0.04) * weight;
-          targetX = Math.sin(driftPhase) * (3.5 + smoothMid * 7.2) * weight;
-          targetY = (Math.cos(driftPhase * 0.82) * (2.4 + smoothMid * 4.4) - beatImpulse * 4.2) * weight;
-          targetRot = Math.sin(driftPhase * 0.64) * (0.28 + smoothMid * 0.5) * weight;
-
-          // Darkness disappears on beat -> crisp clarity + white torch flash
-          targetDarkOpacity = REST_DARK_OPACITY - reveal * 0.84; // 0.88 -> 0.04
-          targetFlashOpacity = flashPeak * 0.38;                 // white torch shadow flicker
-          targetBright = REST_IMG_BRIGHTNESS + reveal * 0.48 + flashPeak * 0.12; // 0.72 -> ~1.25
-          targetContrast = REST_IMG_CONTRAST + reveal * 0.11;
-
-          // Subtle live torch beam sway synced with motion
-          targetTorchX = 50 + Math.sin(driftPhase * 0.9) * (3.5 + beatImpulse * 3.5);
-          targetTorchY = 44 + Math.cos(driftPhase * 0.75) * (2.5 + beatImpulse * 2.5);
-
-          targetBgScale = 1.06 + (smoothBass * 0.045 + beatImpulse * 0.045) * weight;
-          targetBgBright = 0.26 + reveal * 0.36;
-          targetBgSat = 1.04 + reveal * 0.2;
-        } else if (playingAudio) {
-          // Local file:// fallback jab Web Audio analyser available na ho
-          const weight = Math.min(1, fadeFactor);
-          driftPhase += 0.025;
-          const syntheticBeat = Math.pow(0.5 + 0.5 * Math.sin(now * 0.0055), 3);
-          const reveal = (0.35 + syntheticBeat * 0.6) * weight;
-
-          targetScale = 1 + syntheticBeat * 0.03 * weight;
-          targetX = Math.sin(driftPhase) * 4 * weight;
-          targetY = -syntheticBeat * 3 * weight;
-          targetDarkOpacity = REST_DARK_OPACITY - reveal * 0.78;
-          targetFlashOpacity = syntheticBeat * 0.28 * weight;
-          targetBright = REST_IMG_BRIGHTNESS + reveal * 0.42;
-          targetContrast = REST_IMG_CONTRAST + reveal * 0.08;
-          targetBgBright = 0.26 + reveal * 0.28;
-        } else {
-          beatImpulse *= 0.82;
-          flickerImpulse *= 0.78;
-          smoothBass *= 0.88;
-          smoothMid *= 0.88;
+          // Keep a slight ambient visibility only when heavy bass is actively sustaining,
+          // otherwise let it snap back into dark shadow between hits
+          const sustainFloor = Math.max(0, (kick.energy - 0.45) * 0.45);
+          darkReveal = Math.max(darkReveal, sustainFloor);
         }
 
-        // Fast attack when light turns on, smooth atmospheric decay back into darkness
-        const motionLerp = playingAudio ? 0.24 : 0.08;
-        const darkLerp = targetDarkOpacity < curDarkOpacity ? 0.42 : 0.13;
-        const flashLerp = targetFlashOpacity > curFlashOpacity ? 0.48 : 0.16;
+        // Fast, snappy exponential decay back to complete stillness & darkness (NO floating!)
+        kickHit *= 0.80;
+        tablaHit *= 0.78;
+        jhankarHit *= 0.72;
+        jhatkaX *= 0.76;
+        jhatkaY *= 0.76;
+        jhatkaRot *= 0.76;
+        darkReveal *= active ? 0.86 : 0.80;
+        flashPower *= 0.74;
 
-        curScale += (targetScale - curScale) * motionLerp;
-        curX += (targetX - curX) * motionLerp;
-        curY += (targetY - curY) * motionLerp;
-        curRot += (targetRot - curRot) * motionLerp;
-        curBright += (targetBright - curBright) * darkLerp;
-        curContrast += (targetContrast - curContrast) * darkLerp;
-        curDarkOpacity += (targetDarkOpacity - curDarkOpacity) * darkLerp;
-        curFlashOpacity += (targetFlashOpacity - curFlashOpacity) * flashLerp;
-        curTorchX += (targetTorchX - curTorchX) * 0.15;
-        curTorchY += (targetTorchY - curTorchY) * 0.15;
-        curBgScale += (targetBgScale - curBgScale) * motionLerp;
-        curBgBright += (targetBgBright - curBgBright) * darkLerp;
-        curBgSat += (targetBgSat - curBgSat) * darkLerp;
+        if (kickHit < 0.002) kickHit = 0;
+        if (tablaHit < 0.002) tablaHit = 0;
+        if (jhankarHit < 0.002) jhankarHit = 0;
+        if (Math.abs(jhatkaX) < 0.05) jhatkaX = 0;
+        if (Math.abs(jhatkaY) < 0.05) jhatkaY = 0;
+        if (Math.abs(jhatkaRot) < 0.01) jhatkaRot = 0;
+        if (darkReveal < 0.003) darkReveal = 0;
+        if (flashPower < 0.003) flashPower = 0;
 
-        const moving =
-          playingAudio ||
-          Math.abs(curScale - 1) > 0.0004 ||
-          Math.abs(curX) > 0.05 ||
-          Math.abs(curY) > 0.05 ||
-          Math.abs(curDarkOpacity - REST_DARK_OPACITY) > 0.002 ||
-          curFlashOpacity > 0.002;
+        const hasMotion =
+          kickHit > 0 ||
+          tablaHit > 0 ||
+          jhankarHit > 0 ||
+          darkReveal > 0 ||
+          flashPower > 0 ||
+          jhatkaX !== 0 ||
+          jhatkaY !== 0;
 
-        if (moving) {
+        if (hasMotion) {
           isAtRest = false;
 
+          // Scale punches sharply on kick & tabla, zero floating
+          const scale = 1 + (kickHit * 0.082 + tablaHit * 0.042 + jhankarHit * 0.018) * weight;
+
+          // Darkness veil completely lifts on beat hits -> photo pops into sharp clarity
+          const revealAmount = Math.min(1, darkReveal * weight);
+          const darkOpacity = Math.max(0.02, REST_DARK_OPACITY - revealAmount * 0.88);
+
+          // Crisp white flash torch flicker synced directly to hits
+          const flashOpacity = Math.min(0.68, flashPower * 0.68 * weight);
+
+          // Photo clarity & contrast boost during flash
+          const bright = REST_IMG_BRIGHTNESS + revealAmount * 0.46 + flashOpacity * 0.24;
+          const contrast = REST_IMG_CONTRAST + revealAmount * 0.14;
+
+          const bgScale = 1.06 + (kickHit * 0.075 + tablaHit * 0.035) * weight;
+          const bgBright = 0.22 + revealAmount * 0.48 + flashOpacity * 0.16;
+          const bgSat = 1.04 + revealAmount * 0.22;
+
           rigEl.style.transform =
-            `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0) scale(${curScale.toFixed(4)}) rotate(${curRot.toFixed(3)}deg)`;
+            `translate3d(${jhatkaX.toFixed(2)}px, ${jhatkaY.toFixed(2)}px, 0) scale(${scale.toFixed(4)}) rotate(${jhatkaRot.toFixed(3)}deg)`;
           rigEl.style.filter =
-            `brightness(${curBright.toFixed(3)}) contrast(${curContrast.toFixed(3)})`;
+            `brightness(${bright.toFixed(3)}) contrast(${contrast.toFixed(3)})`;
 
-          backdropRigEl.style.transform = `translateY(-4%) scale(${curBgScale.toFixed(4)}) translateZ(0)`;
+          backdropRigEl.style.transform = `translateY(-4%) scale(${bgScale.toFixed(4)}) translateZ(0)`;
           backdropRigEl.style.filter =
-            `blur(36px) brightness(${curBgBright.toFixed(3)}) saturate(${curBgSat.toFixed(3)})`;
+            `blur(36px) brightness(${bgBright.toFixed(3)}) saturate(${bgSat.toFixed(3)})`;
 
-          darknessVeilEl.style.opacity = curDarkOpacity.toFixed(3);
-          darknessVeilEl.style.setProperty('--torch-x', `${curTorchX.toFixed(1)}%`);
-          darknessVeilEl.style.setProperty('--torch-y', `${curTorchY.toFixed(1)}%`);
-
-          torchFlashEl.style.opacity = curFlashOpacity.toFixed(3);
-          torchFlashEl.style.setProperty('--torch-x', `${curTorchX.toFixed(1)}%`);
-          torchFlashEl.style.setProperty('--torch-y', `${curTorchY.toFixed(1)}%`);
+          darknessVeilEl.style.opacity = darkOpacity.toFixed(3);
+          torchFlashEl.style.opacity = flashOpacity.toFixed(3);
         } else if (!isAtRest) {
           isAtRest = true;
           rigEl.style.transform = 'translate3d(0, 0, 0) scale(1) rotate(0deg)';
           rigEl.style.filter = `brightness(${REST_IMG_BRIGHTNESS}) contrast(${REST_IMG_CONTRAST})`;
           backdropRigEl.style.transform = 'translateY(-4%) scale(1.06) translateZ(0)';
-          backdropRigEl.style.filter = 'blur(36px) brightness(0.26) saturate(1.04)';
+          backdropRigEl.style.filter = 'blur(36px) brightness(0.22) saturate(1.04)';
           darknessVeilEl.style.opacity = String(REST_DARK_OPACITY);
           torchFlashEl.style.opacity = '0';
         }
 
-        requestAnimationFrame(updateBeatAndLight);
+        requestAnimationFrame(updateFrame);
       }
 
-      requestAnimationFrame(updateBeatAndLight);
+      requestAnimationFrame(updateFrame);
     })();
 
     /* =========================================================
@@ -2608,11 +2613,14 @@
     })();
 
     /* =========================================================
-       INIT: AUTO-SCAN images/ & music/ + AUTOPLAY UNLOCK
+       INIT: AUTO-SCAN images/ & music/ + AUTOPLAY & WEB AUDIO UNLOCK
        ========================================================= */
     applyVolume(currentVolume);
 
     function unlockAutoplay(e) {
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
       if (autoplayUnlocked || !tracksReady || !TRACKS.length) return;
       if (e.target && e.target.closest && e.target.closest('.ctrl-btn')) return;
 
