@@ -198,7 +198,7 @@
     }
 
     /* =========================================
-       1. MULTI-IMAGE RESPONSIVE STAGE + BEAT-SYNC RIG (z-index: 1)
+       1. MULTI-IMAGE RESPONSIVE STAGE + CLEAN ZOOM BEAT RIG (z-index: 1)
        ========================================= */
     .image-stage {
       position: absolute;
@@ -217,7 +217,7 @@
       width: 120%;
       height: 120%;
       transform: translateY(-4%) scale(1.06) translateZ(0);
-      filter: blur(36px) brightness(0.22) saturate(1.04);
+      filter: blur(36px) brightness(0.24) saturate(1.04);
       will-change: transform, filter;
       pointer-events: none;
     }
@@ -245,9 +245,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+      transform: scale(1) translateZ(0);
       transform-origin: center center;
-      filter: brightness(0.68) contrast(1.06);
+      filter: brightness(0.74) contrast(1.04);
       will-change: transform, filter;
       pointer-events: none;
     }
@@ -259,7 +259,7 @@
       height: 100%;
       object-fit: cover;
       object-position: center 42%;
-      transform: translateY(-4.5%) scale(1.14);
+      transform: translateY(-4.5%) scale(1.12);
       transform-origin: center center;
       display: block;
       opacity: 0;
@@ -278,7 +278,7 @@
         height: 100%;
         max-width: 100%;
         object-fit: contain;
-        transform: translateY(-3.5%) scale(1.1);
+        transform: translateY(-3.5%) scale(1.09);
         -webkit-mask-image: linear-gradient(
           to right,
           transparent 0%,
@@ -301,9 +301,9 @@
     }
 
     /* =========================================
-       2. DARKNESS VEIL + CRISP WHITE FLASH TORCH (z-index: 2)
-       Normal: Gehra kala andhera photo ko dhake rakhta hai.
-       Kick / Tabla / Jhankar: Andhera instant gayab + sharp white flash!
+       2. DARKNESS VEIL + CLEAN WHITE TORCH FLASH (z-index: 2)
+       Normal: Photo dark shadow ke peeche rehta hai.
+       Main Beat: Darkness smoothly lift hoti hai + clean white torch light photo ko clear dikhati hai.
        ========================================= */
     .beat-darkness-veil {
       position: absolute;
@@ -313,11 +313,11 @@
       background:
         radial-gradient(
           ellipse 76% 70% at 50% 44%,
-          rgba(2, 3, 6, 0.88) 0%,
-          rgba(2, 3, 6, 0.95) 56%,
-          rgba(1, 2, 4, 0.995) 100%
+          rgba(3, 4, 7, 0.84) 0%,
+          rgba(3, 4, 7, 0.93) 56%,
+          rgba(2, 3, 5, 0.99) 100%
         );
-      opacity: 0.9;
+      opacity: 0.84;
       will-change: opacity;
     }
 
@@ -328,11 +328,11 @@
       pointer-events: none;
       background:
         radial-gradient(
-          ellipse 72% 64% at 50% 44%,
-          rgba(255, 255, 255, 0.95) 0%,
-          rgba(246, 250, 255, 0.52) 32%,
-          rgba(226, 238, 255, 0.16) 62%,
-          rgba(255, 255, 255, 0) 90%
+          ellipse 70% 62% at 50% 44%,
+          rgba(255, 255, 255, 0.82) 0%,
+          rgba(246, 250, 255, 0.38) 36%,
+          rgba(226, 238, 255, 0.1) 66%,
+          rgba(255, 255, 255, 0) 92%
         );
       mix-blend-mode: screen;
       opacity: 0;
@@ -770,7 +770,7 @@
 </head>
 <body>
   <main class="scene" id="scene" aria-label="Pratibha Is My Love — Unknown and Pratibha">
-    <!-- 1. Multi-Image Stage (Crossfading image1, image2, ... with True Beat-Sync Rig) -->
+    <!-- 1. Multi-Image Stage (Crossfading image1, image2, ... with Clean Zero-Shake Beat Pulse) -->
     <figure class="image-stage">
       <div class="backdrop-rig" id="backdropRig" aria-hidden="true">
         <img src="" alt="" class="image-backdrop" id="backdropA" decoding="async" />
@@ -798,7 +798,7 @@
       </div>
     </figure>
 
-    <!-- 2. Darkness Shadow Veil + White Torch-Light Flash (Synced to Kicks, Tabla & Jhankar) -->
+    <!-- 2. Darkness Shadow Veil + Clean White Torch-Light Flash -->
     <div class="beat-darkness-veil" id="beatDarknessVeil" aria-hidden="true"></div>
     <div class="beat-torch-flash" id="beatTorchFlash" aria-hidden="true"></div>
 
@@ -1173,7 +1173,7 @@
     }
 
     /* =========================================================
-       PART 2: 4-LAYER AUTO-SCANNING MUSIC PLAYER + FADE-IN/OUT + HIGH-RES ANALYSER
+       PART 2: 4-LAYER AUTO-SCANNING MUSIC PLAYER + FADE-IN/OUT + ANALYSER
        ========================================================= */
     const MUSIC_FOLDER = 'music';
     const FALLBACK_AUDIO_FILES = [
@@ -1200,7 +1200,6 @@
     let tracksReady = false;
     let consecutiveErrors = 0;
 
-    // High-resolution Web Audio Graph for razor-sharp Kick / Tabla / Jhankar detection
     let audioCtx = null;
     let analyserNode = null;
     let freqData = null;
@@ -1337,11 +1336,10 @@
         audioCtx = new AudioCtx();
         const source = audioCtx.createMediaElementSource(audioEl);
 
-        // fftSize 1024 + low smoothing (0.12) = instant detection of kicks, tabla hits & jhankar
         analyserNode = audioCtx.createAnalyser();
         analyserNode.fftSize = 1024;
-        analyserNode.smoothingTimeConstant = 0.12;
-        analyserNode.minDecibels = -85;
+        analyserNode.smoothingTimeConstant = 0.25;
+        analyserNode.minDecibels = -82;
         analyserNode.maxDecibels = -18;
 
         freqData = new Uint8Array(analyserNode.frequencyBinCount);
@@ -1600,50 +1598,48 @@
     });
 
     /* =========================================================
-       PART 2B: TRUE ZERO-FLOAT MULTI-BAND SPECTRAL FLUX BEAT-SYNC
-       - NO floating / NO sine wave swimming.
-       - Instant snap reaction on:
-           1. Kick / Bass drops (35 - 130 Hz)
-           2. Tabla / Dholak / Snare hits (130 - 650 Hz)
-           3. Jhankar / Hi-hat / Shimmer transients (2800 - 11500 Hz)
-       - Darkness veil snaps away & white flash light flickers right on the hit!
+       PART 2B: ZERO-SHAKE CLEAN BEAT-SYNC + WHITE TORCH REVEAL
+       - Bilkul koi X/Y shake ya rotation nahi: photo hamesha centered aur clear rahegi.
+       - Sirf REAL main beat (kick/bass drop) par clean center zoom pulse + torch reveal.
+       - Tabla / jhankar sirf soft light accent dete hain, photo ko hilate nahi.
        ========================================================= */
-    (function initTrueBeatSync() {
+    (function initCleanBeatSync() {
       const rigEl = document.getElementById('imageBeatRig');
       const backdropRigEl = document.getElementById('backdropRig');
       const darknessVeilEl = document.getElementById('beatDarknessVeil');
       const torchFlashEl = document.getElementById('beatTorchFlash');
       if (!rigEl || !backdropRigEl || !darknessVeilEl || !torchFlashEl) return;
 
-      const REST_DARK_OPACITY = 0.90;
-      const REST_IMG_BRIGHTNESS = 0.68;
-      const REST_IMG_CONTRAST = 1.06;
+      const REST_DARK_OPACITY = 0.84;
+      const REST_IMG_BRIGHTNESS = 0.74;
+      const REST_IMG_CONTRAST = 1.04;
 
-      // Adaptive spectral flux baselines (auto-calibrates to any slow/fast/loud song)
-      let kickFluxAvg = 0.018;
-      let tablaFluxAvg = 0.015;
-      let jhankarFluxAvg = 0.012;
+      // Real-song BPM cooldowns (har chhoti noise par trigger hone se rokta hai)
+      const MAIN_BEAT_COOLDOWN_MS = 270;
+      const LIGHT_ACCENT_COOLDOWN_MS = 190;
 
-      // Instant impulse states (snap UP immediately on hit, decay cleanly to 0)
-      let kickHit = 0;
-      let tablaHit = 0;
-      let jhankarHit = 0;
+      // Adaptive rolling baselines
+      let bassEnergyAvg = 0.22;
+      let bassFluxAvg = 0.016;
+      let tablaFluxAvg = 0.014;
+      let highFluxAvg = 0.010;
 
-      // Hit-only jhatka displacement (ZERO idle floating)
-      let jhatkaX = 0;
-      let jhatkaY = 0;
-      let jhatkaRot = 0;
-      let hitSign = 1;
-      let lastKickTime = 0;
-      let lastTablaTime = 0;
-      let lastJhankarTime = 0;
+      let lastMainBeatTime = 0;
+      let lastLightAccentTime = 0;
 
-      // Light & clarity envelope states
-      let darkReveal = 0;
-      let flashPower = 0;
+      // Target & smoothly interpolated visual states
+      let targetZoom = 0;
+      let curZoom = 0;
+
+      let targetReveal = 0;
+      let curReveal = 0;
+
+      let targetFlash = 0;
+      let curFlash = 0;
+
       let isAtRest = true;
 
-      function bandFlux(startBin, endBin) {
+      function bandStats(startBin, endBin) {
         let flux = 0;
         let energy = 0;
         const count = Math.max(1, endBin - startBin + 1);
@@ -1682,137 +1678,108 @@
           const binHz = audioCtx.sampleRate / analyserNode.fftSize;
           const maxBin = freqData.length - 1;
 
-          // Band 1: Kick & Deep Bass (35Hz - 130Hz)
-          const kStart = Math.max(1, Math.floor(35 / binHz));
-          const kEnd = Math.min(maxBin, Math.ceil(130 / binHz));
+          // 1. Main Beat / Kick / Deep Bass (40Hz - 140Hz)
+          const bStart = Math.max(1, Math.floor(40 / binHz));
+          const bEnd = Math.min(maxBin, Math.ceil(140 / binHz));
 
-          // Band 2: Tabla / Dholak / Snare Punch (130Hz - 650Hz)
-          const tStart = Math.min(maxBin, kEnd + 1);
-          const tEnd = Math.min(maxBin, Math.ceil(650 / binHz));
+          // 2. Tabla / Mid Rhythm (150Hz - 550Hz) -> Sirf light clarity boost, ZERO shake
+          const tStart = Math.min(maxBin, bEnd + 1);
+          const tEnd = Math.min(maxBin, Math.ceil(550 / binHz));
 
-          // Band 3: Jhankar / Ghungroo / Hi-Hat / Crisp Percussion (2800Hz - 11500Hz)
-          const jStart = Math.min(maxBin, Math.floor(2800 / binHz));
-          const jEnd = Math.min(maxBin, Math.ceil(11500 / binHz));
+          // 3. Jhankar / Shimmer (3500Hz - 11000Hz) -> Sirf soft white light flicker, ZERO shake
+          const hStart = Math.min(maxBin, Math.floor(3500 / binHz));
+          const hEnd = Math.min(maxBin, Math.ceil(11000 / binHz));
 
-          const kick = bandFlux(kStart, kEnd);
-          const tabla = bandFlux(tStart, tEnd);
-          const jhankar = bandFlux(jStart, jEnd);
+          const bass = bandStats(bStart, bEnd);
+          const tabla = bandStats(tStart, tEnd);
+          const high = bandStats(hStart, hEnd);
 
-          // Copy current spectrum to prev for next frame's flux calculation
           prevFreqData.set(freqData);
 
-          // Update adaptive averages
-          kickFluxAvg = kickFluxAvg * 0.94 + kick.flux * 0.06;
-          tablaFluxAvg = tablaFluxAvg * 0.94 + tabla.flux * 0.06;
-          jhankarFluxAvg = jhankarFluxAvg * 0.93 + jhankar.flux * 0.07;
+          // Update rolling averages slowly so real beats stand out clearly
+          bassEnergyAvg = bassEnergyAvg * 0.96 + bass.energy * 0.04;
+          bassFluxAvg = bassFluxAvg * 0.95 + bass.flux * 0.05;
+          tablaFluxAvg = tablaFluxAvg * 0.95 + tabla.flux * 0.05;
+          highFluxAvg = highFluxAvg * 0.95 + high.flux * 0.05;
 
-          // 1. KICK / BASS DROP HIT DETECTION
-          const kickThreshold = Math.max(0.014, kickFluxAvg * 1.48);
-          if (kick.flux > kickThreshold && kick.energy > 0.16 && (now - lastKickTime) > 105) {
-            const strength = Math.min(1, ((kick.flux - kickThreshold) / (kickThreshold + 0.018)) * 1.15 + 0.42);
-            kickHit = Math.max(kickHit, strength);
-            lastKickTime = now;
+          // MAIN BEAT HIT: Strong bass rise + clear kick energy -> Clean in-place zoom + bright torch reveal
+          const bassFluxThresh = Math.max(0.018, bassFluxAvg * 1.65);
+          const isRealKick =
+            bass.flux > bassFluxThresh &&
+            bass.energy > Math.max(0.24, bassEnergyAvg * 1.12) &&
+            (now - lastMainBeatTime) >= MAIN_BEAT_COOLDOWN_MS;
 
-            // Sharp punch jhatka right on the kick
-            hitSign = -hitSign;
-            jhatkaY = -9.5 * strength * weight;
-            jhatkaX = hitSign * (3.2 * strength) * weight;
-            jhatkaRot = hitSign * (0.75 * strength) * weight;
+          if (isRealKick) {
+            const strength = Math.min(1, 0.55 + (bass.flux - bassFluxThresh) * 5.5);
+            lastMainBeatTime = now;
 
-            // Instant darkness wipe + strong white torch flash
-            darkReveal = Math.max(darkReveal, Math.min(1, 0.72 + strength * 0.28));
-            flashPower = Math.max(flashPower, Math.min(1, 0.55 + strength * 0.45));
+            targetZoom = Math.max(targetZoom, strength);
+            targetReveal = Math.max(targetReveal, Math.min(1, 0.78 + strength * 0.22));
+            targetFlash = Math.max(targetFlash, Math.min(1, 0.62 + strength * 0.38));
+          } else {
+            // Secondary rhythm (tabla / jhankar): NO image shake — only soft white torchlight glow
+            const tablaThresh = Math.max(0.016, tablaFluxAvg * 1.72);
+            const highThresh = Math.max(0.012, highFluxAvg * 1.75);
+
+            if ((now - lastLightAccentTime) >= LIGHT_ACCENT_COOLDOWN_MS) {
+              if (tabla.flux > tablaThresh && tabla.energy > 0.18) {
+                lastLightAccentTime = now;
+                targetZoom = Math.max(targetZoom, 0.28);
+                targetReveal = Math.max(targetReveal, 0.62);
+                targetFlash = Math.max(targetFlash, 0.34);
+              } else if (high.flux > highThresh && high.energy > 0.07) {
+                lastLightAccentTime = now;
+                targetReveal = Math.max(targetReveal, 0.48);
+                targetFlash = Math.max(targetFlash, 0.42);
+              }
+            }
           }
 
-          // 2. TABLA / DHOLAK / SNARE HIT DETECTION
-          const tablaThreshold = Math.max(0.011, tablaFluxAvg * 1.44);
-          if (tabla.flux > tablaThreshold && tabla.energy > 0.12 && (now - lastTablaTime) > 85) {
-            const strength = Math.min(1, ((tabla.flux - tablaThreshold) / (tablaThreshold + 0.015)) * 1.1 + 0.36);
-            tablaHit = Math.max(tablaHit, strength);
-            lastTablaTime = now;
-
-            // Crisp rhythmic micro-jhatka on tabla bol
-            hitSign = -hitSign;
-            jhatkaX = hitSign * (4.6 * strength) * weight;
-            jhatkaY = Math.min(jhatkaY, -5.0 * strength * weight);
-            jhatkaRot = hitSign * (0.55 * strength) * weight;
-
-            // Instant clarity flash on tabla strike
-            darkReveal = Math.max(darkReveal, Math.min(1, 0.58 + strength * 0.36));
-            flashPower = Math.max(flashPower, Math.min(1, 0.36 + strength * 0.44));
-          }
-
-          // 3. JHANKAR / CRISP HIGH-FREQUENCY TRANSIENT DETECTION
-          const jhankarThreshold = Math.max(0.008, jhankarFluxAvg * 1.5);
-          if (jhankar.flux > jhankarThreshold && jhankar.energy > 0.05 && (now - lastJhankarTime) > 60) {
-            const strength = Math.min(1, ((jhankar.flux - jhankarThreshold) / (jhankarThreshold + 0.012)) * 1.15 + 0.32);
-            jhankarHit = Math.max(jhankarHit, strength);
-            lastJhankarTime = now;
-
-            // Rapid crisp jhankar shimmer jitter + white light flicker
-            jhatkaX += (Math.random() - 0.5) * 3.8 * strength * weight;
-            jhatkaY += (Math.random() - 0.5) * 3.2 * strength * weight;
-            darkReveal = Math.max(darkReveal, Math.min(1, 0.50 + strength * 0.42));
-            flashPower = Math.max(flashPower, Math.min(1, 0.48 + strength * 0.52));
-          }
-
-          // Keep a slight ambient visibility only when heavy bass is actively sustaining,
-          // otherwise let it snap back into dark shadow between hits
-          const sustainFloor = Math.max(0, (kick.energy - 0.45) * 0.45);
-          darkReveal = Math.max(darkReveal, sustainFloor);
+          // Smooth ambient clarity when song chorus/bass is actively playing
+          const chorusGlow = Math.max(0, Math.min(0.45, (bass.energy - 0.32) * 0.9));
+          targetReveal = Math.max(targetReveal, chorusGlow);
         }
 
-        // Fast, snappy exponential decay back to complete stillness & darkness (NO floating!)
-        kickHit *= 0.80;
-        tablaHit *= 0.78;
-        jhankarHit *= 0.72;
-        jhatkaX *= 0.76;
-        jhatkaY *= 0.76;
-        jhatkaRot *= 0.76;
-        darkReveal *= active ? 0.86 : 0.80;
-        flashPower *= 0.74;
+        // Smooth, musical decay (taki photo clear dikhe aur achanak blink na mare)
+        targetZoom *= active ? 0.88 : 0.82;
+        targetReveal *= active ? 0.925 : 0.86;
+        targetFlash *= active ? 0.85 : 0.80;
 
-        if (kickHit < 0.002) kickHit = 0;
-        if (tablaHit < 0.002) tablaHit = 0;
-        if (jhankarHit < 0.002) jhankarHit = 0;
-        if (Math.abs(jhatkaX) < 0.05) jhatkaX = 0;
-        if (Math.abs(jhatkaY) < 0.05) jhatkaY = 0;
-        if (Math.abs(jhatkaRot) < 0.01) jhatkaRot = 0;
-        if (darkReveal < 0.003) darkReveal = 0;
-        if (flashPower < 0.003) flashPower = 0;
+        if (targetZoom < 0.002) targetZoom = 0;
+        if (targetReveal < 0.002) targetReveal = 0;
+        if (targetFlash < 0.002) targetFlash = 0;
 
-        const hasMotion =
-          kickHit > 0 ||
-          tablaHit > 0 ||
-          jhankarHit > 0 ||
-          darkReveal > 0 ||
-          flashPower > 0 ||
-          jhatkaX !== 0 ||
-          jhatkaY !== 0;
+        // Smooth spring-like interpolation (fast crisp rise on beat, silky calm release)
+        const zoomLerp = targetZoom > curZoom ? 0.38 : 0.11;
+        const revealLerp = targetReveal > curReveal ? 0.36 : 0.09;
+        const flashLerp = targetFlash > curFlash ? 0.44 : 0.14;
 
-        if (hasMotion) {
+        curZoom += (targetZoom - curZoom) * zoomLerp;
+        curReveal += (targetReveal - curReveal) * revealLerp;
+        curFlash += (targetFlash - curFlash) * flashLerp;
+
+        const hasEffect = curZoom > 0.001 || curReveal > 0.002 || curFlash > 0.002;
+
+        if (hasEffect) {
           isAtRest = false;
 
-          // Scale punches sharply on kick & tabla, zero floating
-          const scale = 1 + (kickHit * 0.082 + tablaHit * 0.042 + jhankarHit * 0.018) * weight;
+          // Pure centered scale pulse (max +3.8% zoom, ZERO horizontal/vertical shaking)
+          const scale = 1 + curZoom * 0.038 * weight;
+          const revealAmount = Math.min(1, curReveal * weight);
+          const flashAmount = Math.min(1, curFlash * weight);
 
-          // Darkness veil completely lifts on beat hits -> photo pops into sharp clarity
-          const revealAmount = Math.min(1, darkReveal * weight);
-          const darkOpacity = Math.max(0.02, REST_DARK_OPACITY - revealAmount * 0.88);
+          // Darkness veil smoothly lifts to reveal crystal-clear photo
+          const darkOpacity = Math.max(0.05, REST_DARK_OPACITY - revealAmount * 0.79);
+          const flashOpacity = flashAmount * 0.44;
 
-          // Crisp white flash torch flicker synced directly to hits
-          const flashOpacity = Math.min(0.68, flashPower * 0.68 * weight);
+          const bright = REST_IMG_BRIGHTNESS + revealAmount * 0.34 + flashAmount * 0.12;
+          const contrast = REST_IMG_CONTRAST + revealAmount * 0.08;
 
-          // Photo clarity & contrast boost during flash
-          const bright = REST_IMG_BRIGHTNESS + revealAmount * 0.46 + flashOpacity * 0.24;
-          const contrast = REST_IMG_CONTRAST + revealAmount * 0.14;
+          const bgScale = 1.06 + curZoom * 0.045 * weight;
+          const bgBright = 0.24 + revealAmount * 0.38 + flashAmount * 0.12;
+          const bgSat = 1.04 + revealAmount * 0.16;
 
-          const bgScale = 1.06 + (kickHit * 0.075 + tablaHit * 0.035) * weight;
-          const bgBright = 0.22 + revealAmount * 0.48 + flashOpacity * 0.16;
-          const bgSat = 1.04 + revealAmount * 0.22;
-
-          rigEl.style.transform =
-            `translate3d(${jhatkaX.toFixed(2)}px, ${jhatkaY.toFixed(2)}px, 0) scale(${scale.toFixed(4)}) rotate(${jhatkaRot.toFixed(3)}deg)`;
+          rigEl.style.transform = `scale(${scale.toFixed(4)}) translateZ(0)`;
           rigEl.style.filter =
             `brightness(${bright.toFixed(3)}) contrast(${contrast.toFixed(3)})`;
 
@@ -1824,10 +1791,10 @@
           torchFlashEl.style.opacity = flashOpacity.toFixed(3);
         } else if (!isAtRest) {
           isAtRest = true;
-          rigEl.style.transform = 'translate3d(0, 0, 0) scale(1) rotate(0deg)';
+          rigEl.style.transform = 'scale(1) translateZ(0)';
           rigEl.style.filter = `brightness(${REST_IMG_BRIGHTNESS}) contrast(${REST_IMG_CONTRAST})`;
           backdropRigEl.style.transform = 'translateY(-4%) scale(1.06) translateZ(0)';
-          backdropRigEl.style.filter = 'blur(36px) brightness(0.22) saturate(1.04)';
+          backdropRigEl.style.filter = 'blur(36px) brightness(0.24) saturate(1.04)';
           darknessVeilEl.style.opacity = String(REST_DARK_OPACITY);
           torchFlashEl.style.opacity = '0';
         }
