@@ -198,7 +198,7 @@
     }
 
     /* =========================================
-       1. MULTI-IMAGE RESPONSIVE STAGE + SUBTLE BEAT & VIBRATION RIG (z-index: 1)
+       1. MULTI-IMAGE RESPONSIVE STAGE + SOFT MOTION RIG (z-index: 1)
        ========================================= */
     .image-stage {
       position: absolute;
@@ -217,7 +217,7 @@
       width: 120%;
       height: 120%;
       transform: translateY(-4%) scale(1.06) translateZ(0);
-      filter: blur(36px) brightness(0.28) saturate(1.04);
+      filter: blur(36px) brightness(0.22) saturate(1.04);
       will-change: transform, filter;
       pointer-events: none;
     }
@@ -247,7 +247,7 @@
       justify-content: center;
       transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
       transform-origin: center center;
-      filter: brightness(0.82) contrast(1.03);
+      filter: brightness(0.70) contrast(1.05);
       will-change: transform, filter;
       pointer-events: none;
     }
@@ -301,7 +301,7 @@
     }
 
     /* =========================================
-       2. DARKNESS VEIL + SOFT WHITE TORCH FLASH (z-index: 2)
+       2. DEEP DARKNESS VEIL + STRONG WHITE TORCH FLASHLIGHT (z-index: 2)
        ========================================= */
     .beat-darkness-veil {
       position: absolute;
@@ -311,11 +311,11 @@
       background:
         radial-gradient(
           ellipse 78% 72% at 50% 44%,
-          rgba(2, 3, 6, 0.82) 0%,
-          rgba(2, 3, 6, 0.91) 56%,
-          rgba(1, 2, 4, 0.98) 100%
+          rgba(2, 3, 6, 0.88) 0%,
+          rgba(2, 3, 6, 0.95) 56%,
+          rgba(1, 2, 4, 0.995) 100%
         );
-      opacity: 0.72;
+      opacity: 0.88;
       will-change: opacity;
     }
 
@@ -326,10 +326,10 @@
       pointer-events: none;
       background:
         radial-gradient(
-          ellipse 72% 64% at 50% 44%,
-          rgba(255, 255, 255, 0.76) 0%,
-          rgba(246, 250, 255, 0.34) 36%,
-          rgba(226, 238, 255, 0.08) 66%,
+          ellipse 76% 68% at 50% 44%,
+          rgba(255, 255, 255, 0.98) 0%,
+          rgba(246, 250, 255, 0.56) 34%,
+          rgba(226, 238, 255, 0.18) 64%,
           rgba(255, 255, 255, 0) 92%
         );
       mix-blend-mode: screen;
@@ -768,7 +768,7 @@
 </head>
 <body>
   <main class="scene" id="scene" aria-label="Pratibha Is My Love — Unknown and Pratibha">
-    <!-- 1. Multi-Image Stage (Crossfading image1, image2, ... with Subtle Beat & Vibration Rig) -->
+    <!-- 1. Multi-Image Stage (Crossfading image1, image2, ... with Soft Motion Rig) -->
     <figure class="image-stage">
       <div class="backdrop-rig" id="backdropRig" aria-hidden="true">
         <img src="" alt="" class="image-backdrop" id="backdropA" decoding="async" />
@@ -796,7 +796,7 @@
       </div>
     </figure>
 
-    <!-- 2. Darkness Shadow Veil + Soft White Torch Flash -->
+    <!-- 2. Deep Darkness Shadow Veil + Strong White Torch Flashlight -->
     <div class="beat-darkness-veil" id="beatDarknessVeil" aria-hidden="true"></div>
     <div class="beat-torch-flash" id="beatTorchFlash" aria-hidden="true"></div>
 
@@ -1554,14 +1554,14 @@
 
       beats.sort((a, b) => a.t - b.t);
 
-      // Refined Vibration envelope: sirf asli deep sub-bass vibration par hi active hoga (0.50 threshold)
+      // Sub-Bass Vibration envelope: catches every real bass vibration cleanly
       const vibEnv = new Float32Array(validFrames);
       let smoothedVib = 0;
       for (let i = 0; i < validFrames; i++) {
-        const rawVib = subEnv[i] > 0.50 ? Math.min(1, (subEnv[i] - 0.50) / 0.46) : 0;
-        const rate = rawVib > smoothedVib ? 0.55 : 0.24;
+        const rawVib = subEnv[i] > 0.38 ? Math.min(1, (subEnv[i] - 0.38) / 0.54) : 0;
+        const rate = rawVib > smoothedVib ? 0.65 : 0.26;
         smoothedVib += (rawVib - smoothedVib) * rate;
-        vibEnv[i] = smoothedVib > 0.04 ? smoothedVib : 0;
+        vibEnv[i] = smoothedVib > 0.03 ? smoothedVib : 0;
       }
 
       return {
@@ -1966,9 +1966,10 @@
     });
 
     /* =========================================================
-       PART 2B: REFINED, SUBTLE MILLISECOND-LOCKED BEAT & VIBRATION SYNC
-       - Exact Kick / Dhol / Tabla timing preserved, but visual intensity is
-         tastefully restrained (no extreme shaking or blinding strobe flash).
+       PART 2B: SOFT IMAGE MOTION + STRONG/SHARP WHITE FLASHLIGHT SYNC
+       - Image shake & zoom: SOFT & clean (photo clear aur comfortable rahegi).
+       - White Flashlight & Darkness Reveal: STRONG, CRISP & PUNCHY on every
+         Kick, Dhol, Tabla hit and Bass Vibration!
        ========================================================= */
     (function initLockedBeatAndVibrationSync() {
       const rigEl = document.getElementById('imageBeatRig');
@@ -1977,9 +1978,10 @@
       const torchFlashEl = document.getElementById('beatTorchFlash');
       if (!rigEl || !backdropRigEl || !darknessVeilEl || !torchFlashEl) return;
 
-      const REST_DARK_OPACITY = 0.72;
-      const REST_IMG_BRIGHTNESS = 0.82;
-      const REST_IMG_CONTRAST = 1.03;
+      // Deep darkness at rest so the white flashlight pops with full punch
+      const REST_DARK_OPACITY = 0.88;
+      const REST_IMG_BRIGHTNESS = 0.70;
+      const REST_IMG_CONTRAST = 1.05;
 
       let beatCursor = 0;
       let lastSyncTime = 0;
@@ -2065,19 +2067,20 @@
 
       function fireDrumHit(type, power) {
         if (type === 'kick') {
-          // Subtle, classy Kick / Dhol response
-          zoomPower = Math.max(zoomPower, Math.min(0.85, 0.38 + power * 0.42));
-          revealPower = Math.max(revealPower, Math.min(0.95, 0.62 + power * 0.33));
-          flashPower = Math.max(flashPower, Math.min(0.82, 0.42 + power * 0.38));
-          // Sirf bhari kick par halka sa micro-vibration burst
-          if (power > 0.62) {
-            hitVibBurst = Math.max(hitVibBurst, (power - 0.5) * 0.72);
-          }
+          // SOFT image zoom & soft micro-vibration on kick/dhol
+          zoomPower = Math.max(zoomPower, Math.min(0.85, 0.36 + power * 0.40));
+          hitVibBurst = Math.max(hitVibBurst, Math.min(0.75, power * 0.55));
+
+          // STRONG darkness wipe + BRIGHT crisp white flashlight on kick/dhol
+          revealPower = Math.max(revealPower, Math.min(1, 0.88 + power * 0.12));
+          flashPower = Math.max(flashPower, Math.min(1, 0.76 + power * 0.24));
         } else {
-          // Subtle Tabla / Dholak response (no rattle shake on tabla)
-          zoomPower = Math.max(zoomPower, Math.min(0.45, 0.18 + power * 0.24));
-          revealPower = Math.max(revealPower, Math.min(0.74, 0.44 + power * 0.28));
-          flashPower = Math.max(flashPower, Math.min(0.54, 0.24 + power * 0.28));
+          // SOFT nimble zoom on tabla (zero harsh shake)
+          zoomPower = Math.max(zoomPower, Math.min(0.42, 0.16 + power * 0.22));
+
+          // STRONG crisp flashlight & clarity reveal on tabla/dholak bol
+          revealPower = Math.max(revealPower, Math.min(0.98, 0.74 + power * 0.24));
+          flashPower = Math.max(flashPower, Math.min(0.94, 0.54 + power * 0.38));
         }
       }
 
@@ -2145,7 +2148,7 @@
             }
 
             const subNorm = sLvl / fbSubPeak;
-            liveVibLevel = subNorm > 0.55 ? Math.min(1, (subNorm - 0.55) / 0.42) : 0;
+            liveVibLevel = subNorm > 0.40 ? Math.min(1, (subNorm - 0.40) / 0.54) : 0;
 
             const a = 1 - Math.pow(0.93, dtNorm);
             fbKickAvg += (kLvl - fbKickAvg) * a;
@@ -2155,10 +2158,10 @@
           }
         }
 
-        // Smooth, gentle decay so visuals feel refined rather than jarring
-        zoomPower *= Math.pow(playing ? 0.87 : 0.78, dtNorm);
-        revealPower *= Math.pow(playing ? 0.92 : 0.84, dtNorm);
-        flashPower *= Math.pow(playing ? 0.83 : 0.76, dtNorm);
+        // Sharp punchy light decay + gentle motion decay
+        zoomPower *= Math.pow(playing ? 0.86 : 0.78, dtNorm);
+        revealPower *= Math.pow(playing ? 0.89 : 0.80, dtNorm);
+        flashPower *= Math.pow(playing ? 0.76 : 0.72, dtNorm);
         hitVibBurst *= Math.pow(playing ? 0.78 : 0.72, dtNorm);
 
         if (zoomPower < 0.002) zoomPower = 0;
@@ -2167,8 +2170,15 @@
         if (hitVibBurst < 0.002) hitVibBurst = 0;
 
         const totalVib = Math.max(liveVibLevel, hitVibBurst) * weight;
-        const activeReveal = Math.min(1, Math.max(revealPower, liveVibLevel * 0.45) * weight);
-        const activeFlash = Math.min(1, flashPower * weight);
+
+        // Vibration-synced light flicker so bass vibrations also flash the torch clearly
+        const vibLightFlicker =
+          liveVibLevel > 0.08
+            ? liveVibLevel * (0.48 + 0.32 * Math.abs(Math.sin(now * 0.048)))
+            : 0;
+
+        const activeReveal = Math.min(1, Math.max(revealPower, liveVibLevel * 0.78) * weight);
+        const activeFlash = Math.min(1, Math.max(flashPower, vibLightFlicker) * weight);
         const activeZoom = zoomPower * weight;
 
         const hasEffect = activeZoom > 0.001 || activeReveal > 0.002 || activeFlash > 0.002 || totalVib > 0.04;
@@ -2176,32 +2186,32 @@
         if (hasEffect) {
           isAtRest = false;
 
-          // Subtle, tactile micro-vibration shake (max ~3.2px, clean & controlled)
+          // SOFT, controlled image vibration shake (max ~3.0px)
           let shakeX = 0;
           let shakeY = 0;
           let shakeRot = 0;
-          if (totalVib > 0.06) {
+          if (totalVib > 0.05) {
             vibPhase += dt * 0.20;
-            const vibCurve = Math.pow(totalVib, 1.35);
-            const amp = vibCurve * 3.2;
+            const vibCurve = Math.pow(totalVib, 1.3);
+            const amp = vibCurve * 3.0;
             shakeX = Math.sin(vibPhase * 1.7) * amp + (Math.random() - 0.5) * amp * 0.35;
             shakeY = Math.cos(vibPhase * 2.3) * amp * 0.8 + (Math.random() - 0.5) * amp * 0.35;
-            shakeRot = Math.sin(vibPhase * 1.9) * (vibCurve * 0.26);
+            shakeRot = Math.sin(vibPhase * 1.9) * (vibCurve * 0.22);
           }
 
-          // Subtle zoom pulse (max ~2.4% instead of extreme zoom)
-          const scale = 1 + activeZoom * 0.024 + totalVib * 0.006;
+          // SOFT centered zoom pulse (max ~2.4%)
+          const scale = 1 + activeZoom * 0.024 + totalVib * 0.005;
 
-          // Smooth darkness lift (0.72 -> 0.16) + gentle white torchlight glow (max 0.24)
-          const darkOpacity = Math.max(0.16, REST_DARK_OPACITY - activeReveal * 0.56);
-          const flashOpacity = activeFlash * 0.24;
+          // STRONG darkness wipe (0.88 -> 0.02) + PUNCHY white flashlight (up to 0.64)
+          const darkOpacity = Math.max(0.02, REST_DARK_OPACITY - activeReveal * 0.86);
+          const flashOpacity = activeFlash * 0.64;
 
-          const bright = REST_IMG_BRIGHTNESS + activeReveal * 0.22 + activeFlash * 0.08;
-          const contrast = REST_IMG_CONTRAST + activeReveal * 0.05;
+          const bright = REST_IMG_BRIGHTNESS + activeReveal * 0.44 + activeFlash * 0.22;
+          const contrast = REST_IMG_CONTRAST + activeReveal * 0.11;
 
-          const bgScale = 1.06 + activeZoom * 0.028;
-          const bgBright = 0.28 + activeReveal * 0.24 + activeFlash * 0.08;
-          const bgSat = 1.04 + activeReveal * 0.10;
+          const bgScale = 1.06 + activeZoom * 0.03;
+          const bgBright = 0.22 + activeReveal * 0.48 + activeFlash * 0.20;
+          const bgSat = 1.04 + activeReveal * 0.20;
 
           rigEl.style.transform =
             `translate3d(${shakeX.toFixed(2)}px, ${shakeY.toFixed(2)}px, 0) scale(${scale.toFixed(4)}) rotate(${shakeRot.toFixed(3)}deg)`;
@@ -2219,7 +2229,7 @@
           rigEl.style.transform = 'translate3d(0, 0, 0) scale(1) rotate(0deg)';
           rigEl.style.filter = `brightness(${REST_IMG_BRIGHTNESS}) contrast(${REST_IMG_CONTRAST})`;
           backdropRigEl.style.transform = 'translateY(-4%) scale(1.06) translateZ(0)';
-          backdropRigEl.style.filter = 'blur(36px) brightness(0.28) saturate(1.04)';
+          backdropRigEl.style.filter = 'blur(36px) brightness(0.22) saturate(1.04)';
           darknessVeilEl.style.opacity = String(REST_DARK_OPACITY);
           torchFlashEl.style.opacity = '0';
         }
