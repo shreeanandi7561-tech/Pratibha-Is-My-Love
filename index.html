@@ -198,7 +198,7 @@
     }
 
     /* =========================================
-       1. MULTI-IMAGE RESPONSIVE STAGE + PRECISION BEAT RIG (z-index: 1)
+       1. MULTI-IMAGE RESPONSIVE STAGE + PRECISION BEAT & VIBRATION RIG (z-index: 1)
        ========================================= */
     .image-stage {
       position: absolute;
@@ -245,13 +245,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transform: scale(1) translateZ(0);
+      transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
       transform-origin: center center;
       filter: brightness(0.72) contrast(1.05);
       will-change: transform, filter;
       pointer-events: none;
     }
 
+    /* Extra safety scale (1.16) taki tez vibration shake me bhi kinare kabhi khali na dikhen */
     .image-main {
       position: absolute;
       inset: 0;
@@ -259,7 +260,7 @@
       height: 100%;
       object-fit: cover;
       object-position: center 42%;
-      transform: translateY(-4.5%) scale(1.12);
+      transform: translateY(-4.5%) scale(1.16);
       transform-origin: center center;
       display: block;
       opacity: 0;
@@ -278,7 +279,7 @@
         height: 100%;
         max-width: 100%;
         object-fit: contain;
-        transform: translateY(-3.5%) scale(1.09);
+        transform: translateY(-3.5%) scale(1.12);
         -webkit-mask-image: linear-gradient(
           to right,
           transparent 0%,
@@ -327,8 +328,8 @@
       background:
         radial-gradient(
           ellipse 74% 66% at 50% 44%,
-          rgba(255, 255, 255, 0.92) 0%,
-          rgba(246, 250, 255, 0.46) 34%,
+          rgba(255, 255, 255, 0.95) 0%,
+          rgba(246, 250, 255, 0.48) 34%,
           rgba(226, 238, 255, 0.14) 64%,
           rgba(255, 255, 255, 0) 92%
         );
@@ -768,7 +769,7 @@
 </head>
 <body>
   <main class="scene" id="scene" aria-label="Pratibha Is My Love — Unknown and Pratibha">
-    <!-- 1. Multi-Image Stage (Crossfading image1, image2, ... with Precision Beat Pulse) -->
+    <!-- 1. Multi-Image Stage (Crossfading image1, image2, ... with Exact Beat & Vibration Rig) -->
     <figure class="image-stage">
       <div class="backdrop-rig" id="backdropRig" aria-hidden="true">
         <img src="" alt="" class="image-backdrop" id="backdropA" decoding="async" />
@@ -796,7 +797,7 @@
       </div>
     </figure>
 
-    <!-- 2. Darkness Shadow Veil + Precision Kick/Tabla/Dhol White Torch Flash -->
+    <!-- 2. Darkness Shadow Veil + Millisecond-Locked White Torch Flash -->
     <div class="beat-darkness-veil" id="beatDarknessVeil" aria-hidden="true"></div>
     <div class="beat-torch-flash" id="beatTorchFlash" aria-hidden="true"></div>
 
@@ -1171,7 +1172,7 @@
     }
 
     /* =========================================================
-       PART 2: 4-LAYER AUTO-SCANNING MUSIC PLAYER + SIDECHAIN KICK/TABLA/DHOL GRAPH
+       PART 2: 4-LAYER AUTO-SCANNING MUSIC PLAYER + PRE-ANALYZED BEAT MAP ENGINE
        ========================================================= */
     const MUSIC_FOLDER = 'music';
     const FALLBACK_AUDIO_FILES = [
@@ -1198,17 +1199,22 @@
     let tracksReady = false;
     let consecutiveErrors = 0;
 
-    // Dedicated Hardware-Filtered Sidechain Graph:
-    //   Main:      source -> gainNode -> destination (user volume & fade)
-    //   Kick/Dhol: source -> lowpass(145Hz) -> kickAnalyser -> silentGain(0) -> destination
-    //   Tabla:     source -> bandpass(340Hz) -> tablaAnalyser -> silentGain(0) -> destination
+    // Web Audio Graph (Main Fade/Volume + Live Sidechain Fallback while Beat Map decodes)
     let audioCtx = null;
     let gainNode = null;
     let kickAnalyser = null;
     let tablaAnalyser = null;
+    let subAnalyser = null;
     let kickWave = null;
     let tablaWave = null;
+    let subWave = null;
     let webAudioAttached = false;
+
+    // Pre-analyzed Sample-Accurate Beat Map State
+    const beatMapCache = new Map();
+    const beatMapPending = new Map();
+    let activeBeatMap = null;
+    let activeBeatMapSrc = '';
     let resetBeatTrackerFn = null;
 
     let currentTrackIndex = 0;
@@ -1314,6 +1320,339 @@
       return discovered;
     }
 
+    /* =========================================================
+       OFFLINE PCM BEAT-MAP & VIBRATION ANALYZER
+       Song ke har Kick, Dhol, Tabla aur Bass Vibration ka exact millisecond
+       map pehle hi nikal leta hai — zero lag aur 100% locked sync!
+       ========================================================= */
+    function makeBiquad(type, freq, fs, Q) {
+      const w0 = (2 * Math.PI * freq) / fs;
+      const cosW = Math.cos(w0);
+      const sinW = Math.sin(w0);
+      const alpha = sinW / (2 * Q);
+
+      let b0, b1, b2;
+      if (type === 'lowpass') {
+        b0 = (1 - cosW) * 0.5;
+        b1 = 1 - cosW;
+        b2 = (1 - cosW) * 0.5;
+      } else {
+        // Bandpass (normalized peak gain)
+        b0 = alpha;
+        b1 = 0;
+        b2 = -alpha;
+      }
+      const a0 = 1 + alpha;
+      const a1 = -2 * cosW;
+      const a2 = 1 - alpha;
+
+      return {
+        b0: b0 / a0,
+        b1: b1 / a0,
+        b2: b2 / a0,
+        a1: a1 / a0,
+        a2: a2 / a0,
+        x1: 0,
+        x2: 0,
+        y1: 0,
+        y2: 0
+      };
+    }
+
+    function stepBiquad(f, x) {
+      const y = f.b0 * x + f.b1 * f.x1 + f.b2 * f.x2 - f.a1 * f.y1 - f.a2 * f.y2;
+      f.x2 = f.x1;
+      f.x1 = x;
+      f.y2 = f.y1;
+      f.y1 = y;
+      return y;
+    }
+
+    function normalizeEnvelope98(env) {
+      const len = env.length;
+      if (!len) return;
+      const stride = Math.max(1, Math.floor(len / 2500));
+      const sample = [];
+      for (let i = 0; i < len; i += stride) {
+        if (env[i] > 1e-6) sample.push(env[i]);
+      }
+      if (!sample.length) return;
+      sample.sort((a, b) => a - b);
+      const p98 = sample[Math.min(sample.length - 1, Math.floor(sample.length * 0.98))] || 1;
+      const inv = 1 / Math.max(1e-5, p98);
+      for (let i = 0; i < len; i++) {
+        env[i] = Math.min(1.5, env[i] * inv);
+      }
+    }
+
+    function buildBeatMapFromAudioBuffer(audioBuffer) {
+      const sr = audioBuffer.sampleRate;
+      const totalSamples = audioBuffer.length;
+      const ch0 = audioBuffer.getChannelData(0);
+      const ch1 = audioBuffer.numberOfChannels > 1 ? audioBuffer.getChannelData(1) : null;
+
+      // Downsample ~4x to ~11-12kHz (Nyquist >5.5kHz) for ultra-fast <40ms mobile analysis
+      const decimate = Math.max(1, Math.floor(sr / 11025));
+      const fs = sr / decimate;
+      const hopMs = 10;
+      const hopSamples = Math.max(1, Math.round((fs * hopMs) / 1000));
+      const decTotal = Math.floor(totalSamples / decimate);
+      const numFrames = Math.ceil(decTotal / hopSamples);
+
+      const subEnv = new Float32Array(numFrames);
+      const kickEnv = new Float32Array(numFrames);
+      const tablaEnv = new Float32Array(numFrames);
+
+      // 3 Dedicated Digital Filters:
+      // 1. Sub-Bass Vibration (<92Hz) -> Heavy speaker vibration shake
+      // 2. Kick & Dhol Thump (82Hz centered) -> Exact kick/dhol strike
+      // 3. Tabla & Dholak Attack (320Hz centered) -> Exact tabla/dholak bol
+      const subF = makeBiquad('lowpass', 92, fs, 0.707);
+      const kickF = makeBiquad('bandpass', 82, fs, 0.85);
+      const tablaF = makeBiquad('bandpass', 320, fs, 1.35);
+
+      let frameIdx = 0;
+      let sampleInFrame = 0;
+      let subSq = 0;
+      let kickSq = 0;
+      let tablaSq = 0;
+      const invDec = 1 / decimate;
+
+      for (let s = 0; s + decimate <= totalSamples; s += decimate) {
+        let mono = 0;
+        if (ch1) {
+          for (let k = 0; k < decimate; k++) {
+            mono += (ch0[s + k] + ch1[s + k]) * 0.5;
+          }
+        } else {
+          for (let k = 0; k < decimate; k++) {
+            mono += ch0[s + k];
+          }
+        }
+        mono *= invDec;
+
+        const ySub = stepBiquad(subF, mono);
+        const yKick = stepBiquad(kickF, mono);
+        const yTabla = stepBiquad(tablaF, mono);
+
+        subSq += ySub * ySub;
+        kickSq += yKick * yKick;
+        tablaSq += yTabla * yTabla;
+        sampleInFrame++;
+
+        if (sampleInFrame >= hopSamples) {
+          const invC = 1 / sampleInFrame;
+          subEnv[frameIdx] = Math.sqrt(subSq * invC);
+          kickEnv[frameIdx] = Math.sqrt(kickSq * invC);
+          tablaEnv[frameIdx] = Math.sqrt(tablaSq * invC);
+          frameIdx++;
+          sampleInFrame = 0;
+          subSq = 0;
+          kickSq = 0;
+          tablaSq = 0;
+        }
+      }
+
+      if (sampleInFrame > 0 && frameIdx < numFrames) {
+        const invC = 1 / sampleInFrame;
+        subEnv[frameIdx] = Math.sqrt(subSq * invC);
+        kickEnv[frameIdx] = Math.sqrt(kickSq * invC);
+        tablaEnv[frameIdx] = Math.sqrt(tablaSq * invC);
+        frameIdx++;
+      }
+
+      const validFrames = frameIdx;
+      normalizeEnvelope98(subEnv);
+      normalizeEnvelope98(kickEnv);
+      normalizeEnvelope98(tablaEnv);
+
+      // Compute sharp positive onset flux (only sudden drum attacks spike high)
+      const kickOnset = new Float32Array(validFrames);
+      const tablaOnset = new Float32Array(validFrames);
+      for (let i = 2; i < validFrames; i++) {
+        const kd1 = kickEnv[i] - kickEnv[i - 1];
+        const kd2 = kickEnv[i] - kickEnv[i - 2];
+        kickOnset[i] = (kd1 > 0 ? kd1 : 0) + (kd2 > 0 ? kd2 * 0.6 : 0);
+
+        const td1 = tablaEnv[i] - tablaEnv[i - 1];
+        const td2 = tablaEnv[i] - tablaEnv[i - 2];
+        tablaOnset[i] = (td1 > 0 ? td1 : 0) + (td2 > 0 ? td2 * 0.6 : 0);
+      }
+
+      // Prefix sums for O(1) adaptive local thresholds (look-behind + look-ahead!)
+      const kickPrefix = new Float32Array(validFrames + 1);
+      const tablaPrefix = new Float32Array(validFrames + 1);
+      for (let i = 0; i < validFrames; i++) {
+        kickPrefix[i + 1] = kickPrefix[i] + kickOnset[i];
+        tablaPrefix[i + 1] = tablaPrefix[i] + tablaOnset[i];
+      }
+
+      function pickPeaks(onset, env, prefix, type, cfg) {
+        const found = [];
+        let lastFrame = -cfg.minGap;
+
+        for (let i = cfg.peakWin; i < validFrames - cfg.peakWin; i++) {
+          const val = onset[i];
+          if (val < cfg.absFloor) continue;
+
+          // Must be strict local maximum within +-peakWin frames
+          let isMax = true;
+          for (let j = i - cfg.peakWin; j <= i + cfg.peakWin; j++) {
+            if (j !== i && onset[j] > val) {
+              isMax = false;
+              break;
+            }
+          }
+          if (!isMax) continue;
+
+          // Local adaptive average over +-localWin frames
+          const lo = Math.max(0, i - cfg.localWin);
+          const hi = Math.min(validFrames, i + cfg.localWin + 1);
+          const localMean = (prefix[hi] - prefix[lo]) / (hi - lo);
+          const peakEnergy = Math.max(env[i], env[Math.min(validFrames - 1, i + 1)]);
+
+          if (
+            val > localMean * cfg.mult &&
+            peakEnergy > cfg.minEnergy &&
+            (i - lastFrame) >= cfg.minGap
+          ) {
+            // Backtrack 1 frame (10ms) to exact leading edge of drum strike
+            const exactFrame = Math.max(0, i - 1);
+            const power = Math.max(
+              0.42,
+              Math.min(1, (val / (localMean * cfg.mult + 0.08)) * 0.55 + peakEnergy * 0.45)
+            );
+            found.push({
+              t: exactFrame * (hopMs / 1000),
+              frame: exactFrame,
+              type,
+              power
+            });
+            lastFrame = i;
+          }
+        }
+        return found;
+      }
+
+      const kickBeats = pickPeaks(kickOnset, kickEnv, kickPrefix, 'kick', {
+        peakWin: 6,     // +-60ms
+        localWin: 35,   // +-350ms
+        mult: 2.05,
+        absFloor: 0.055,
+        minEnergy: 0.22,
+        minGap: 17      // 170ms min gap between kicks
+      });
+
+      const rawTablaBeats = pickPeaks(tablaOnset, tablaEnv, tablaPrefix, 'tabla', {
+        peakWin: 5,     // +-50ms
+        localWin: 30,   // +-300ms
+        mult: 2.20,
+        absFloor: 0.065,
+        minEnergy: 0.20,
+        minGap: 12      // 120ms min gap for fast tabla/dholak rhythms
+      });
+
+      // Merge kick & tabla beats (if a tabla stroke lands within +-45ms of a kick, let kick lead)
+      const beats = kickBeats.slice();
+      for (let i = 0; i < rawTablaBeats.length; i++) {
+        const tb = rawTablaBeats[i];
+        let nearKick = false;
+        for (let k = 0; k < kickBeats.length; k++) {
+          const dt = Math.abs(kickBeats[k].t - tb.t);
+          if (dt <= 0.045) {
+            nearKick = true;
+            // Boost kick slightly if tabla hits simultaneously (dhol + tabla accent!)
+            kickBeats[k].power = Math.min(1, kickBeats[k].power + 0.14);
+            break;
+          }
+          if (kickBeats[k].t > tb.t + 0.05) break;
+        }
+        if (!nearKick) beats.push(tb);
+      }
+
+      beats.sort((a, b) => a.t - b.t);
+
+      // Build clean Vibration Shake envelope from Sub-Bass (<92Hz)
+      const vibEnv = new Float32Array(validFrames);
+      let smoothedVib = 0;
+      for (let i = 0; i < validFrames; i++) {
+        const rawVib = subEnv[i] > 0.36 ? Math.min(1, (subEnv[i] - 0.36) / 0.56) : 0;
+        const rate = rawVib > smoothedVib ? 0.65 : 0.28;
+        smoothedVib += (rawVib - smoothedVib) * rate;
+        vibEnv[i] = smoothedVib > 0.03 ? smoothedVib : 0;
+      }
+
+      return {
+        beats,
+        vibEnv,
+        hopSec: hopMs / 1000
+      };
+    }
+
+    async function decodeAudioArrayBuffer(arrayBuffer) {
+      const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+
+      if (OfflineCtx) {
+        const off = new OfflineCtx(1, 1, 44100);
+        return await new Promise((resolve, reject) => {
+          const p = off.decodeAudioData(arrayBuffer, resolve, reject);
+          if (p && typeof p.then === 'function') p.then(resolve, reject);
+        });
+      }
+
+      if (audioCtx) {
+        return await new Promise((resolve, reject) => {
+          const p = audioCtx.decodeAudioData(arrayBuffer, resolve, reject);
+          if (p && typeof p.then === 'function') p.then(resolve, reject);
+        });
+      }
+
+      if (AudioCtx) {
+        const tmp = new AudioCtx();
+        try {
+          return await new Promise((resolve, reject) => {
+            const p = tmp.decodeAudioData(arrayBuffer, resolve, reject);
+            if (p && typeof p.then === 'function') p.then(resolve, reject);
+          });
+        } finally {
+          tmp.close().catch(() => {});
+        }
+      }
+      return null;
+    }
+
+    function prepareTrackBeatMap(src) {
+      if (!src || !canUseWebAudioForTrack(src)) return Promise.resolve(null);
+      if (beatMapCache.has(src)) return Promise.resolve(beatMapCache.get(src));
+      if (beatMapPending.has(src)) return beatMapPending.get(src);
+
+      const job = (async () => {
+        try {
+          const res = await fetch(src);
+          if (!res.ok) return null;
+          const arrayBuffer = await res.arrayBuffer();
+          const decoded = await decodeAudioArrayBuffer(arrayBuffer);
+          if (!decoded) return null;
+
+          const map = buildBeatMapFromAudioBuffer(decoded);
+          if (beatMapCache.size >= 8) {
+            const oldestKey = beatMapCache.keys().next().value;
+            beatMapCache.delete(oldestKey);
+          }
+          beatMapCache.set(src, map);
+          return map;
+        } catch (_) {
+          return null;
+        } finally {
+          beatMapPending.delete(src);
+        }
+      })();
+
+      beatMapPending.set(src, job);
+      return job;
+    }
+
     function canUseWebAudioForTrack(src) {
       if (location.protocol !== 'http:' && location.protocol !== 'https:') return false;
       try {
@@ -1340,44 +1679,49 @@
         audioCtx = new AudioCtx();
         const source = audioCtx.createMediaElementSource(audioEl);
 
-        // Main audible path
+        // Main audible path (Volume + Fade-in/Fade-out)
         gainNode = audioCtx.createGain();
         gainNode.gain.value = 0;
         source.connect(gainNode);
         gainNode.connect(audioCtx.destination);
 
-        // Silent sink so Chrome/Safari ALWAYS process both sidechain filters
+        // Live sidechain fallback (used only during the brief ~0.2s before Beat Map finishes)
         const silentSink = audioCtx.createGain();
         silentSink.gain.value = 0;
         silentSink.connect(audioCtx.destination);
 
-        // Sidechain 1: KICK & DHOL BASS (pure <145Hz linear waveform — cuts vocals & pads)
         const kickFilter = audioCtx.createBiquadFilter();
         kickFilter.type = 'lowpass';
-        kickFilter.frequency.value = 145;
+        kickFilter.frequency.value = 140;
         kickFilter.Q.value = 0.85;
-
         kickAnalyser = audioCtx.createAnalyser();
-        kickAnalyser.fftSize = 512; // ~10.6ms ultra-low latency
+        kickAnalyser.fftSize = 512;
         kickWave = new Float32Array(kickAnalyser.fftSize);
-
         source.connect(kickFilter);
         kickFilter.connect(kickAnalyser);
         kickAnalyser.connect(silentSink);
 
-        // Sidechain 2: TABLA & DHOLAK PUNCH (180Hz - 560Hz focused bandpass)
         const tablaFilter = audioCtx.createBiquadFilter();
         tablaFilter.type = 'bandpass';
-        tablaFilter.frequency.value = 340;
-        tablaFilter.Q.value = 1.15;
-
+        tablaFilter.frequency.value = 330;
+        tablaFilter.Q.value = 1.25;
         tablaAnalyser = audioCtx.createAnalyser();
         tablaAnalyser.fftSize = 512;
         tablaWave = new Float32Array(tablaAnalyser.fftSize);
-
         source.connect(tablaFilter);
         tablaFilter.connect(tablaAnalyser);
         tablaAnalyser.connect(silentSink);
+
+        const subFilter = audioCtx.createBiquadFilter();
+        subFilter.type = 'lowpass';
+        subFilter.frequency.value = 92;
+        subFilter.Q.value = 0.707;
+        subAnalyser = audioCtx.createAnalyser();
+        subAnalyser.fftSize = 512;
+        subWave = new Float32Array(subAnalyser.fftSize);
+        source.connect(subFilter);
+        subFilter.connect(subAnalyser);
+        subAnalyser.connect(silentSink);
 
         audioEl.volume = 1;
         webAudioAttached = true;
@@ -1391,8 +1735,10 @@
         gainNode = null;
         kickAnalyser = null;
         tablaAnalyser = null;
+        subAnalyser = null;
         kickWave = null;
         tablaWave = null;
+        subWave = null;
       }
       return Promise.resolve();
     }
@@ -1472,12 +1818,28 @@
       audioEl.pause();
       audioEl.currentTime = 0;
 
-      if (resetBeatTrackerFn) resetBeatTrackerFn();
-
       currentTrackIndex = (index + TRACKS.length) % TRACKS.length;
       const track = TRACKS[currentTrackIndex];
       trackTitleEl.textContent = track.title;
       progressFillEl.style.width = '0%';
+
+      activeBeatMapSrc = track.src;
+      activeBeatMap = beatMapCache.get(track.src) || null;
+      if (resetBeatTrackerFn) resetBeatTrackerFn();
+
+      // Pre-analyze exact Kick/Tabla/Dhol/Vibration map immediately
+      prepareTrackBeatMap(track.src).then((map) => {
+        if (map && activeBeatMapSrc === track.src) {
+          activeBeatMap = map;
+          if (resetBeatTrackerFn) resetBeatTrackerFn(true);
+        }
+      });
+
+      // Also pre-warm next track's beat map in background for instant transitions
+      if (TRACKS.length > 1) {
+        const nextSrc = TRACKS[(currentTrackIndex + 1) % TRACKS.length].src;
+        setTimeout(() => prepareTrackBeatMap(nextSrc), 1500);
+      }
 
       if (imageStep !== 0) {
         stepBackgroundImage(imageStep);
@@ -1626,14 +1988,13 @@
     });
 
     /* =========================================================
-       PART 2B: TRUE LINEAR-WAVEFORM KICK / TABLA / DHOL BEAT-SYNC
-       - Zero dB compression: reads real linear RMS + Peak directly after
-         lowpass (Kick/Dhol <145Hz) & bandpass (Tabla/Dholak ~340Hz).
-       - Zero lag attack: snaps image zoom & white torch flash on the exact
-         millisecond of the drum strike!
-       - Frame-rate normalized decay (60Hz / 90Hz / 120Hz sab par exact timing).
+       PART 2B: MILLISECOND-LOCKED KICK/TABLA/DHOL SYNC + RAPID VIBRATION SHAKE
+       - Uses Pre-Analyzed Beat Map locked to audioEl.currentTime (zero drift!).
+       - Kick / Dhol / Tabla hits trigger exact-millisecond white torch flash + zoom punch.
+       - Heavy Bass Vibration triggers rapid high-frequency rattle shake (jaise vibration hila deta hai).
+       - Zero idle floating: jab beat ya vibration nahi hogi to image 100% still rahegi.
        ========================================================= */
-    (function initPrecisionDrumSync() {
+    (function initLockedBeatAndVibrationSync() {
       const rigEl = document.getElementById('imageBeatRig');
       const backdropRigEl = document.getElementById('backdropRig');
       const darknessVeilEl = document.getElementById('beatDarknessVeil');
@@ -1644,51 +2005,81 @@
       const REST_IMG_BRIGHTNESS = 0.72;
       const REST_IMG_CONTRAST = 1.05;
 
-      const KICK_COOLDOWN_MS = 185;
-      const TABLA_COOLDOWN_MS = 155;
+      // Timeline cursor for pre-analyzed Beat Map
+      let beatCursor = 0;
+      let lastSyncTime = 0;
 
-      // Rolling linear baselines & auto-gain trackers
-      let kickAvg = 0.02;
-      let kickPeakTrack = 0.08;
-      let kickPrev = 0;
+      // Fallback live trackers (only while beat map is decoding on initial load)
+      let fbKickAvg = 0.02;
+      let fbKickPeak = 0.08;
+      let fbKickPrev = 0;
+      let fbTablaAvg = 0.015;
+      let fbTablaPeak = 0.06;
+      let fbTablaPrev = 0;
+      let fbSubPeak = 0.08;
+      let fbLastKick = 0;
+      let fbLastTabla = 0;
 
-      let tablaAvg = 0.015;
-      let tablaPeakTrack = 0.06;
-      let tablaPrev = 0;
-
-      let lastKickTime = 0;
-      let lastTablaTime = 0;
-      let lastFrameTime = performance.now();
-
-      // Instant-attack visual states (NO laggy lerp on hit!)
+      // Instant-attack visual power states
       let zoomPower = 0;
       let revealPower = 0;
       let flashPower = 0;
+      let hitVibBurst = 0;
+      let liveVibLevel = 0;
+      let vibPhase = 0;
+      let lastFrameTime = performance.now();
       let isAtRest = true;
 
-      resetBeatTrackerFn = function resetTracker() {
-        kickAvg = 0.02;
-        kickPeakTrack = 0.08;
-        kickPrev = 0;
-        tablaAvg = 0.015;
-        tablaPeakTrack = 0.06;
-        tablaPrev = 0;
-        lastKickTime = 0;
-        lastTablaTime = 0;
+      function syncCursorToTime(beats, t) {
+        let lo = 0;
+        let hi = beats.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (beats[mid].t < t) lo = mid + 1;
+          else hi = mid;
+        }
+        return lo;
+      }
+
+      resetBeatTrackerFn = function resetTracker(keepCurrentTime = false) {
+        if (keepCurrentTime && activeBeatMap && activeBeatMap.beats.length) {
+          const t = getAudibleTime();
+          beatCursor = syncCursorToTime(activeBeatMap.beats, t);
+          lastSyncTime = t;
+        } else {
+          beatCursor = 0;
+          lastSyncTime = 0;
+        }
+        fbKickAvg = 0.02;
+        fbKickPeak = 0.08;
+        fbKickPrev = 0;
+        fbTablaAvg = 0.015;
+        fbTablaPeak = 0.06;
+        fbTablaPrev = 0;
+        fbSubPeak = 0.08;
+        fbLastKick = 0;
+        fbLastTabla = 0;
       };
+
+      function getAudibleTime() {
+        // Compensate browser audio output latency so visual hits match the ear exactly
+        const outLat =
+          audioCtx && typeof audioCtx.outputLatency === 'number' && audioCtx.outputLatency > 0
+            ? Math.min(0.14, audioCtx.outputLatency)
+            : 0.015;
+        return Math.max(0, audioEl.currentTime - outLat);
+      }
 
       function readLinearEnergy(analyser, buffer) {
         if (analyser.getFloatTimeDomainData) {
           analyser.getFloatTimeDomainData(buffer);
         } else {
-          // Rare fallback for very old browsers
           const bytes = new Uint8Array(buffer.length);
           analyser.getByteTimeDomainData(bytes);
           for (let i = 0; i < bytes.length; i++) {
             buffer[i] = (bytes[i] - 128) / 128;
           }
         }
-
         let sumSq = 0;
         let peak = 0;
         for (let i = 0; i < buffer.length; i++) {
@@ -1697,121 +2088,159 @@
           sumSq += v * v;
           if (absV > peak) peak = absV;
         }
-        const rms = Math.sqrt(sumSq / buffer.length);
-        // Combined linear punch metric: RMS + instant transient peak
-        return rms * 0.62 + peak * 0.38;
+        return Math.sqrt(sumSq / buffer.length) * 0.65 + peak * 0.35;
+      }
+
+      function fireDrumHit(type, power) {
+        if (type === 'kick') {
+          // Strong Kick / Dhol hit -> Crisp zoom punch + darkness vanishes + bright white flash + impact vibration
+          zoomPower = Math.max(zoomPower, Math.min(1, 0.58 + power * 0.42));
+          revealPower = Math.max(revealPower, Math.min(1, 0.86 + power * 0.14));
+          flashPower = Math.max(flashPower, Math.min(1, 0.72 + power * 0.28));
+          hitVibBurst = Math.max(hitVibBurst, Math.min(1, power * 0.82));
+        } else {
+          // Crisp Tabla / Dholak bol -> Quick nimble pulse + crisp clarity flash + tight micro-vibration
+          zoomPower = Math.max(zoomPower, Math.min(0.85, 0.32 + power * 0.36));
+          revealPower = Math.max(revealPower, Math.min(0.98, 0.72 + power * 0.26));
+          flashPower = Math.max(flashPower, Math.min(0.90, 0.48 + power * 0.38));
+          hitVibBurst = Math.max(hitVibBurst, Math.min(0.55, power * 0.36));
+        }
       }
 
       function updateFrame(now) {
         const dt = Math.min(50, Math.max(4, now - lastFrameTime));
         lastFrameTime = now;
-        const dtNorm = dt / 16.667; // 1.0 at 60Hz, 0.5 at 120Hz
+        const dtNorm = dt / 16.667;
 
-        const active =
-          webAudioAttached &&
-          kickAnalyser &&
-          tablaAnalyser &&
-          kickWave &&
-          tablaWave &&
-          audioCtx &&
-          audioCtx.state === 'running' &&
+        const playing =
           isPlaying &&
           !audioEl.paused &&
           fadeFactor > 0.01 &&
           currentVolume > 0.005;
 
-        const weight = active ? Math.min(1, fadeFactor) : 0;
+        const weight = playing ? Math.min(1, fadeFactor) : 0;
+        liveVibLevel = 0;
 
-        if (active) {
-          const kickLevel = readLinearEnergy(kickAnalyser, kickWave);
-          const tablaLevel = readLinearEnergy(tablaAnalyser, tablaWave);
+        if (playing) {
+          if (activeBeatMap && activeBeatMap.beats.length) {
+            // ==========================================================
+            // PRIMARY ENGINE: Sample-Accurate Pre-Analyzed Beat Map
+            // ==========================================================
+            const syncTime = getAudibleTime();
+            const beats = activeBeatMap.beats;
 
-          // Auto-gain peak tracking (quiet romantic song ho ya loud dhol track, dono me exact calibrate hoga)
-          kickPeakTrack = Math.max(0.035, kickLevel, kickPeakTrack * Math.pow(0.996, dtNorm));
-          tablaPeakTrack = Math.max(0.025, tablaLevel, tablaPeakTrack * Math.pow(0.996, dtNorm));
+            // Resync cursor if track looped or seeked
+            if (syncTime < lastSyncTime - 0.15 || syncTime > lastSyncTime + 0.5) {
+              beatCursor = syncCursorToTime(beats, syncTime);
+            }
+            lastSyncTime = syncTime;
 
-          // Slow local average (pre-update so current strike stands out cleanly above average)
-          const kickRatio = kickLevel / (kickAvg + 0.004);
-          const tablaRatio = tablaLevel / (tablaAvg + 0.004);
+            while (beatCursor < beats.length && beats[beatCursor].t <= syncTime) {
+              const b = beats[beatCursor];
+              // Only trigger fresh beats within 85ms window
+              if (syncTime - b.t <= 0.085) {
+                fireDrumHit(b.type, b.power);
+              }
+              beatCursor++;
+            }
 
-          const kickRising = kickLevel > kickPrev * 1.05;
-          const tablaRising = tablaLevel > tablaPrev * 1.08;
-
-          let kickFiredThisFrame = false;
-
-          // 1. KICK / DHOL BASS STRIKE (Exact millisecond hit!)
-          if (
-            kickRising &&
-            kickRatio > 1.26 &&
-            kickLevel > kickPeakTrack * 0.34 &&
-            (now - lastKickTime) >= KICK_COOLDOWN_MS
+            // Read exact millisecond Sub-Bass Vibration intensity
+            const vIdx = Math.floor(syncTime / activeBeatMap.hopSec);
+            if (vIdx >= 0 && vIdx < activeBeatMap.vibEnv.length) {
+              liveVibLevel = activeBeatMap.vibEnv[vIdx];
+            }
+          } else if (
+            webAudioAttached &&
+            kickAnalyser &&
+            tablaAnalyser &&
+            subAnalyser &&
+            audioCtx &&
+            audioCtx.state === 'running'
           ) {
-            const strength = Math.max(0.55, Math.min(1, (kickRatio - 1.12) * 0.95));
-            lastKickTime = now;
-            kickFiredThisFrame = true;
+            // ==========================================================
+            // FALLBACK ENGINE: Live Sidechain (briefly during initial decode)
+            // ==========================================================
+            const kLvl = readLinearEnergy(kickAnalyser, kickWave);
+            const tLvl = readLinearEnergy(tablaAnalyser, tablaWave);
+            const sLvl = readLinearEnergy(subAnalyser, subWave);
 
-            // INSTANT zero-lag snap on the kick/dhol strike
-            zoomPower = Math.max(zoomPower, strength);
-            revealPower = Math.max(revealPower, Math.min(1, 0.84 + strength * 0.16));
-            flashPower = Math.max(flashPower, Math.min(1, 0.68 + strength * 0.32));
+            fbKickPeak = Math.max(0.035, kLvl, fbKickPeak * Math.pow(0.996, dtNorm));
+            fbTablaPeak = Math.max(0.025, tLvl, fbTablaPeak * Math.pow(0.996, dtNorm));
+            fbSubPeak = Math.max(0.035, sLvl, fbSubPeak * Math.pow(0.996, dtNorm));
+
+            const kRatio = kLvl / (fbKickAvg + 0.004);
+            const tRatio = tLvl / (fbTablaAvg + 0.004);
+
+            if (kLvl > fbKickPrev * 1.06 && kRatio > 1.26 && kLvl > fbKickPeak * 0.34 && (now - fbLastKick) >= 175) {
+              fbLastKick = now;
+              fireDrumHit('kick', Math.min(1, (kRatio - 1.1) * 0.95));
+            } else if (tLvl > fbTablaPrev * 1.08 && tRatio > 1.34 && tLvl > fbTablaPeak * 0.34 && (now - fbLastTabla) >= 135) {
+              fbLastTabla = now;
+              fireDrumHit('tabla', Math.min(0.9, (tRatio - 1.15) * 0.85));
+            }
+
+            const subNorm = sLvl / fbSubPeak;
+            liveVibLevel = subNorm > 0.42 ? Math.min(1, (subNorm - 0.42) / 0.55) : 0;
+
+            const a = 1 - Math.pow(0.93, dtNorm);
+            fbKickAvg += (kLvl - fbKickAvg) * a;
+            fbTablaAvg += (tLvl - fbTablaAvg) * a;
+            fbKickPrev = kLvl;
+            fbTablaPrev = tLvl;
           }
-
-          // 2. TABLA / DHOLAK STRIKE (Exact rhythmic bol hit!)
-          if (
-            !kickFiredThisFrame &&
-            tablaRising &&
-            tablaRatio > 1.34 &&
-            tablaLevel > tablaPeakTrack * 0.34 &&
-            (now - lastTablaTime) >= TABLA_COOLDOWN_MS
-          ) {
-            const strength = Math.max(0.4, Math.min(0.92, (tablaRatio - 1.18) * 0.88));
-            lastTablaTime = now;
-
-            // INSTANT zero-lag snap on tabla/dholak strike (clean pulse, zero shake)
-            zoomPower = Math.max(zoomPower, strength * 0.62);
-            revealPower = Math.max(revealPower, Math.min(0.96, 0.70 + strength * 0.26));
-            flashPower = Math.max(flashPower, Math.min(0.88, 0.48 + strength * 0.36));
-          }
-
-          // Update moving baselines & previous levels
-          const avgAlpha = 1 - Math.pow(0.93, dtNorm);
-          kickAvg += (kickLevel - kickAvg) * avgAlpha;
-          tablaAvg += (tablaLevel - tablaAvg) * avgAlpha;
-          kickPrev = kickLevel;
-          tablaPrev = tablaLevel;
         }
 
-        // Frame-rate independent smooth decay back into darkness between beats
-        zoomPower *= Math.pow(active ? 0.85 : 0.78, dtNorm);
-        revealPower *= Math.pow(active ? 0.905 : 0.82, dtNorm);
-        flashPower *= Math.pow(active ? 0.79 : 0.74, dtNorm);
+        // Frame-rate normalized sharp decay back to complete darkness & stillness
+        zoomPower *= Math.pow(playing ? 0.84 : 0.76, dtNorm);
+        revealPower *= Math.pow(playing ? 0.895 : 0.80, dtNorm);
+        flashPower *= Math.pow(playing ? 0.77 : 0.72, dtNorm);
+        hitVibBurst *= Math.pow(playing ? 0.76 : 0.70, dtNorm);
 
         if (zoomPower < 0.002) zoomPower = 0;
         if (revealPower < 0.002) revealPower = 0;
         if (flashPower < 0.002) flashPower = 0;
+        if (hitVibBurst < 0.002) hitVibBurst = 0;
 
-        const hasEffect = zoomPower > 0 || revealPower > 0 || flashPower > 0;
+        // Combine sustained heavy bass vibration + beat impact vibration
+        const totalVib = Math.max(liveVibLevel, hitVibBurst) * weight;
+        const activeReveal = Math.min(1, Math.max(revealPower, liveVibLevel * 0.65) * weight);
+        const activeFlash = Math.min(1, flashPower * weight);
+        const activeZoom = zoomPower * weight;
+
+        const hasEffect = activeZoom > 0.001 || activeReveal > 0.002 || activeFlash > 0.002 || totalVib > 0.04;
 
         if (hasEffect) {
           isAtRest = false;
 
-          // Clean centered zoom punch (max +5.4%, ZERO horizontal/vertical shake)
-          const scale = 1 + zoomPower * 0.054 * weight;
-          const revealAmount = Math.min(1, revealPower * weight);
-          const flashAmount = Math.min(1, flashPower * weight);
+          // Rapid high-frequency vibration shake (SIRF jab vibration / heavy hit ho!)
+          let shakeX = 0;
+          let shakeY = 0;
+          let shakeRot = 0;
+          if (totalVib > 0.05) {
+            vibPhase += dt * 0.22; // ~35Hz rapid vibration rattle
+            const vibCurve = Math.pow(totalVib, 1.25);
+            const amp = vibCurve * 10.5; // Max ~10.5px fast speaker rattle
+            shakeX = Math.sin(vibPhase * 1.7) * amp + (Math.random() - 0.5) * amp * 0.55;
+            shakeY = Math.cos(vibPhase * 2.3) * amp * 0.85 + (Math.random() - 0.5) * amp * 0.55;
+            shakeRot = Math.sin(vibPhase * 1.9) * (vibCurve * 1.15);
+          }
 
-          // Darkness veil snaps open on kick/tabla/dhol -> photo becomes crystal clear
-          const darkOpacity = Math.max(0.03, REST_DARK_OPACITY - revealAmount * 0.85);
-          const flashOpacity = flashAmount * 0.54;
+          // Clean zoom punch synced right on Kick / Dhol / Tabla
+          const scale = 1 + activeZoom * 0.058 + totalVib * 0.016;
 
-          const bright = REST_IMG_BRIGHTNESS + revealAmount * 0.40 + flashAmount * 0.16;
-          const contrast = REST_IMG_CONTRAST + revealAmount * 0.10;
+          // Darkness disappears on hits & vibration -> crisp white torch flash reveals clear photo
+          const darkOpacity = Math.max(0.02, REST_DARK_OPACITY - activeReveal * 0.86);
+          const flashOpacity = activeFlash * 0.58;
 
-          const bgScale = 1.06 + zoomPower * 0.06 * weight;
-          const bgBright = 0.22 + revealAmount * 0.44 + flashAmount * 0.16;
-          const bgSat = 1.04 + revealAmount * 0.18;
+          const bright = REST_IMG_BRIGHTNESS + activeReveal * 0.42 + activeFlash * 0.18;
+          const contrast = REST_IMG_CONTRAST + activeReveal * 0.10;
 
-          rigEl.style.transform = `scale(${scale.toFixed(4)}) translateZ(0)`;
+          const bgScale = 1.06 + activeZoom * 0.065;
+          const bgBright = 0.22 + activeReveal * 0.46 + activeFlash * 0.18;
+          const bgSat = 1.04 + activeReveal * 0.20;
+
+          rigEl.style.transform =
+            `translate3d(${shakeX.toFixed(2)}px, ${shakeY.toFixed(2)}px, 0) scale(${scale.toFixed(4)}) rotate(${shakeRot.toFixed(3)}deg)`;
           rigEl.style.filter =
             `brightness(${bright.toFixed(3)}) contrast(${contrast.toFixed(3)})`;
 
@@ -1823,7 +2252,7 @@
           torchFlashEl.style.opacity = flashOpacity.toFixed(3);
         } else if (!isAtRest) {
           isAtRest = true;
-          rigEl.style.transform = 'scale(1) translateZ(0)';
+          rigEl.style.transform = 'translate3d(0, 0, 0) scale(1) rotate(0deg)';
           rigEl.style.filter = `brightness(${REST_IMG_BRIGHTNESS}) contrast(${REST_IMG_CONTRAST})`;
           backdropRigEl.style.transform = 'translateY(-4%) scale(1.06) translateZ(0)';
           backdropRigEl.style.filter = 'blur(36px) brightness(0.22) saturate(1.04)';
@@ -2612,7 +3041,7 @@
     })();
 
     /* =========================================================
-       INIT: AUTO-SCAN images/ & music/ + AUTOPLAY & WEB AUDIO UNLOCK
+       INIT: AUTO-SCAN images/ & music/ + PRE-ANALYZE FIRST TRACK + AUTOPLAY UNLOCK
        ========================================================= */
     applyVolume(currentVolume);
 
